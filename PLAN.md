@@ -12,8 +12,8 @@
 ---
 
 ## 2. Mechanical & Chassis Plan
-- **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [cad_reference_models.md](./cad_reference_models.md)).
-- **Locked-In Base Vehicle ([car_mechanical_bom.md](./car_mechanical_bom.md), ~$399.94 core subtotal):**
+- **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [docs/cad_reference_models.md](./docs/cad_reference_models.md)).
+- **Locked-In Base Vehicle ([docs/car_mechanical_bom.md](./docs/car_mechanical_bom.md), ~$399.94 core subtotal):**
   - **Traxxas Ford Fiesta ST Rally BL-2s AWD (`#74154-4`, $329.95):** Pre-assembled 1/10 AWD platform built on the Traxxas **`#7422` Low-CG (LCG) chassis tub** with factory **Extreme Heavy Duty (EHD) suspension (`#9038`/`#9039` shock towers)**, long-travel oil-filled Ultra Shocks, **21 mm ground clearance** (safe for outdoor track debris), clipless rally body, `165 × 50 × 23/26 mm` battery bay, BL-2s 3300 KV brushless motor, and separate waterproof ESC & receiver.
   - **Battery & Charging (`~$65` for 2 packs):** **Ovonic 2S 7200 mAh 130C hard-case LiPo two-pack (`B0D95KXNSJ`, XT60 + included XT60→TRX adapters)** (~30–40 min / ~6–8 miles per pack at 12 mph; ~60–80 min across both packs). Uses existing **SkyRC e3** 2S/3S JST-XH balance charger, **LiPo fireproof safety bag**, and user-owned **XT60 male** connectors (test with included adapters during Traxxas's 30-day ESC warranty before soldering XT60 directly onto the ESC).
 - **Suspension & Vibration Isolation:** Run **100% stock** Fiesta long-travel oil Ultra Shocks + included snap-on preload spacer clips (no aftermarket springs or shock oil needed for the ~500 g v1 autonomy stack), and isolate the forward camera with M2 × 6.6 mm silicone FPV anti-vibration dampers.
@@ -21,13 +21,13 @@
 ---
 
 ## 3. Compute, Electronics & Safety
-*(Core electronics subtotal: **$292.33** · Combined v1 total: **~$692.27** — see [electronics_bom.md](./electronics_bom.md).)*
+*(Core electronics subtotal: **$292.33** · Combined v1 total: **~$692.27** — see [docs/electronics_bom.md](./docs/electronics_bom.md).)*
 - **Main Compute:** **Raspberry Pi 5 (2 GB)** + Official Active Cooler (`SC1148`) + SanDisk Extreme 64 GB microSD, running **CPU-only ONNX Runtime / NCNN for v1** (<650 MB RAM used at 60 FPS) **and handling all v1 steering/ESC hardware PWM and Hobbywing RPM GPIO interrupts directly in Python** (single-board v1; PCIe slot remains open for an optional AI HAT+ in v2/v3).
 - **Phone Control (v1 & Optional v2):** Built-in Pi 5 Wi-Fi hotspot + phone web UI for v1. The **Seeed Studio XIAO ESP32-S3 + Wio-SX1262 LoRa Kit (`102010611`)** is deferred to v2 optional upgrades solely as a plug-in USB long-range phone radio bridge (all v1 car wiring stays on the Pi 5).
 - **Hardware Safety Override:** Existing **RadioMaster TX16S (4-in-1 `MULTI`)** + **FlySky FS-iA10B** 10-ch PWM receiver + **Pololu 4-Channel RC Servo Multiplexer (`#2806`, assembled)** so flipping one switch hands steering & throttle back to manual control in milliseconds even if onboard software hangs.
-- **Power Isolation:** Dedicated **Anker Zolo 10K (`A1688`, 5 V / 3 A USB-C)** power bank powering the Pi 5 and camera—electrically isolating compute from motor voltage sags without soldering (optional single-battery Pololu `D24V50F5` regulator noted in [electronics_bom.md](./electronics_bom.md)).
+- **Power Isolation:** Dedicated **Anker Zolo 10K (`A1688`, 5 V / 3 A USB-C)** power bank powering the Pi 5 and camera—electrically isolating compute from motor voltage sags without soldering (optional single-battery Pololu `D24V50F5` regulator noted in [docs/electronics_bom.md](./docs/electronics_bom.md)).
 - **Sensors:**
-  - **Camera:** **ELP AR0234 (`ELP-USBGS1200P01-H110`, `B0C3C5P44Y`) 2 MP 90 FPS USB RGB Global-Shutter Camera** (110°/112° no-distortion M12 lens; Official Raspberry Pi Global Shutter IMX296 + 6 mm CS lens noted as CSI fallback in [electronics_bom.md](./electronics_bom.md)).
+  - **Camera:** **ELP AR0234 (`ELP-USBGS1200P01-H110`, `B0C3C5P44Y`) 2 MP 90 FPS USB RGB Global-Shutter Camera** (110°/112° no-distortion M12 lens; Official Raspberry Pi Global Shutter IMX296 + 6 mm CS lens noted as CSI fallback in [docs/electronics_bom.md](./docs/electronics_bom.md)).
   - **Speed:** **Hobbywing brushless RPM sensor (`86060041`)** on motor phases wired directly to a Pi 5 3.3 V GPIO pin (no wheel magnets required).
 
 ---
@@ -52,8 +52,89 @@
 
 ---
 
-## 6. Build Roadmap & Milestones
-- [ ] **Phase 1 — Hardware BOM & Repo/Doc Setup:** Finalize mechanical + electronics BOM, initialize Git repository (`.gitignore`, public `README.md`), and sync `PLAN.md` to the 3-tab Google Doc.
+## 6. Repository Folder & File Architecture
+High-level visual map of the **v1 folder architecture**, showing what happens in each folder and where key project information lives.
+
+```mermaid
+flowchart TD
+    %% Color Palette (High contrast in light & dark themes)
+    classDef docs fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#1e1b4b
+    classDef cad fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#431407
+    classDef cfg fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#451a03
+    classDef robot fill:#d1fae5,stroke:#059669,stroke-width:2px,color:#022c22
+    classDef ml fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#172554
+    classDef ops fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#500724
+    classDef storage fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray: 5 5,color:#0f172a
+
+    subgraph PLAN_ZONE["1. Planning & Hardware Truth"]
+        DOCS["docs/ + PLAN.md\n• Project roadmap & milestones\n• Mechanical & electronics BOMs\n• Wiring diagram & pinouts\n• Measured chassis dimensions"]:::docs
+    end
+
+    subgraph BUILD_ZONE["2. Physical Build (Windows PC)"]
+        CAD["cad/\n• Single params.py for chassis dims\n• Parametric deck, riser & camera mast\n• Exports STL/3MF for Bambu P2S"]:::cad
+    end
+
+    subgraph TUNING_ZONE["3. Settings & Safety Trims"]
+        CFG["config/\n• calibration.yaml: servo trims, ESC neutral, RPM scale\n• robot.yaml: crop, FPS, Pure Pursuit & PID gains"]:::cfg
+    end
+
+    subgraph CORE_ZONE["4. The Robot Brain (Runs on Pi 5 & PC Replay)"]
+        ROBOT["src/pacer/\n• Shared image crop & preprocessing\n• Perception: OpenCV baseline & ONNX ML\n• Control: Pure Pursuit steering + RPM pacing\n• Pi 5 hardware I/O + phone Wi-Fi web UI"]:::robot
+    end
+
+    subgraph TRAIN_ZONE["5. Offline ML Factory (RTX 3070 PC)"]
+        ML["ml/\n• Extract frames from track videos\n• Active learning & PyTorch training\n• Benchmark ML vs. OpenCV\n• Export ONNX + metadata contract"]:::ml
+    end
+
+    subgraph OPS_ZONE["6. Pi Setup, Bench Tools & Tests"]
+        OPS["pi/ + scripts/ + tests/\n• Pi 5 hotspot, systemd & camera udev rule\n• Bench servo/ESC/RPM/FPS check tools\n• Deploy to Pi & pull track videos\n• Fast PC unit tests (no car needed)"]:::ops
+    end
+
+    subgraph BIG_ZONE["7. Large Local Files (Gitignored)"]
+        DATA["data/\n• Raw track videos & telemetry\n• Session-grouped frames & labels"]:::storage
+        MODELS["models/\n• PyTorch checkpoints (.pt)\n• Pi-ready bundles (.onnx + metadata)"]:::storage
+    end
+
+    %% High-Level Flows
+    DOCS -->|"Audited dimensions"| CAD
+    DOCS -->|"Wiring & specs"| OPS
+    CFG -->|"Safe trims & gains"| ROBOT
+    OPS -->|"Deploys code & sets up Pi 5"| ROBOT
+    ROBOT -->|"Records track sessions"| DATA
+    DATA -->|"Feeds training & labeling"| ML
+    ROBOT -.->|"Shares exact preprocess & OpenCV"| ML
+    ML -->|"Exports verified model"| MODELS
+    MODELS -->|"Loaded at 60 FPS on Pi 5"| ROBOT
+```
+
+*(Dashed gray boxes = **gitignored** local storage so huge videos and model weights never bloat Git.)*
+
+### Quick Cheat Sheet: Where Everything Important Lives
+
+| Folder | Color | What Happens Here | Key Information Held Inside |
+| :--- | :--- | :--- | :--- |
+| **`PLAN.md` + `docs/`** | Purple | Project source of truth | Roadmap, BOMs, budgets, wiring diagram, pinouts, track safety checklist, measured Fiesta ST Rally CAD specs |
+| **`cad/`** | Orange | 3D modeling & printing | All chassis coordinates/tolerances (`params.py`), parametric deck/mast scripts, and local STL/3MF exports |
+| **`config/`** | Gold | Tuning without touching code | **Physical trims** (`calibration.yaml`: steering center, ESC neutral, RPM scale) kept separate from **algorithm settings** (`robot.yaml`: crop, lookahead, PID) |
+| **`src/pacer/`** | Green | Core robot software | Camera capture, shared preprocessing, OpenCV & ONNX lane detectors, Pure Pursuit steering, RPM speed control, safety watchdog, phone UI, and PC video replay |
+| **`ml/`** | Blue | RTX 3070 training pipeline | Frame extraction, labeling helpers, PyTorch training, ML-vs-OpenCV benchmarks, and ONNX export |
+| **`pi/` + `scripts/` + `tests/`** | Pink | Setup, bench bring-up & safety checks | Pi 5 Wi-Fi hotspot/auto-start/camera rules, bench calibration tools, Windows↔Pi sync scripts, and hardware-free unit tests |
+| **`data/`** | Gray *(ignored)* | Track video & datasets | Dated track recordings, extracted frames (grouped by session), labels, and train/val/test splits |
+| **`models/`** | Gray *(ignored)* | Trained AI weights | RTX 3070 `.pt` checkpoints and Pi-ready `.onnx` + `metadata.json` deployment bundles |
+
+### The 1-Sentence Mental Model
+
+- **Designing or ordering?** → `PLAN.md` & `docs/`
+- **3D printing parts?** → `cad/`
+- **Adjusting trims or speeds?** → `config/`
+- **Changing how the car sees or drives?** → `src/pacer/`
+- **Training a better lane model on your RTX 3070?** → `ml/` (reading from `data/`, writing to `models/`)
+- **Setting up the Pi or syncing before/after a track day?** → `pi/` & `scripts/`
+
+---
+
+## 7. Build Roadmap & Milestones
+- [ ] **Phase 1 — Hardware BOM & Repo/Doc Setup:** Finalize mechanical + electronics BOM and initialize Git repository (`.gitignore`, public `README.md`).
 - [ ] **Phase 2 — Mechanical Integration & Manual RC Bring-Up:** CAD/3D-print top deck, camera mount, and enclosures; wire power, Pi 5 PWM/RPM GPIO, and RC override mux; verify fail-safe takeover on a track.
 - [ ] **Phase 3 — Track Data Collection & OpenCV Baseline:** Record multi-condition track footage, implement Pure Pursuit steering, and build a classical OpenCV lane-following baseline.
 - [ ] **Phase 4 — Custom ML Lane Model:** Run the RTX 3070 active-learning pipeline, export to ONNX/NCNN at 60 FPS on Pi 5 CPU, and benchmark accuracy/stability against OpenCV.
@@ -62,7 +143,7 @@
 
 ---
 
-## 7. Open Decisions Before Ordering
+## 8. Open Decisions Before Ordering
 - **Small Fasteners Check:** Confirm you have **M2** screws/nuts/washers (camera + M2 × 6.6 mm dampers) and **4× M2.5** screws/standoffs (Raspberry Pi 5) on hand alongside your existing M3 hardware.
 - **Layout Diagrams:** Update or replace the 3 legacy 4-Tec diagrams in `docs/` (`mount_overview_layout.jpg`, `4tec_mount_connection_exploded.jpg`, `4tec_topdown_mount_overlay.jpg`) for the Fiesta ST Rally (`74154-4`).
-- **Repo & Docs Sync:** Initialize `.gitignore` + portfolio `README.md` and create/sync the 3-tab Google Doc.
+- **Repo Setup:** Initialize `.gitignore` + portfolio `README.md`.

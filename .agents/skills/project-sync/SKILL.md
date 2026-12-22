@@ -2,19 +2,19 @@
 name: project-sync
 description: >-
   Dynamically discovers, audits, and synchronizes all active planning, BOM, and
-  reference Markdown files (such as PLAN.md, *_bom.md, cad_reference_models.md,
+  reference Markdown files (such as PLAN.md, docs/*_bom.md, docs/cad_reference_models.md,
   and any future spec docs) after hardware, scope, or wiring changes, before
   ordering parts, or when the user asks to sync or audit the project. Excludes
-  docs/ by default.
+  non-Markdown image assets in docs/ (e.g., .jpg layout diagrams) by default.
 ---
 
 # Project Sync Audit Runbook
 
-Use this workflow after major edits (3+ active `.md` files, platform/component swaps, or rewiring), before ordering hardware, before syncing external docs (e.g., Google Docs), or whenever the user asks to audit project consistency.
+Use this workflow after major edits (3+ active `.md` files, platform/component swaps, or rewiring), before ordering hardware, or whenever the user asks to audit project consistency.
 
 ## Scope Rule
-- **Included:** All active planning, BOM, architecture, and reference `.md` files in the workspace (discovered dynamically; exclude `AGENTS.md` and `.agents/**`).
-- **Excluded by default:** Leave `docs/` untouched and do **not** flag diagrams/images in `docs/` as out of sync unless the user explicitly asks to include `docs/`.
+- **Included:** All active planning, BOM, architecture, and reference `.md` files in the workspace—including active Markdown specs inside `docs/` (discovered dynamically; exclude `AGENTS.md` and `.agents/**`).
+- **Excluded by default:** Leave non-Markdown image assets in `docs/` (e.g., `.jpg` layout diagrams) untouched and do **not** flag them as out of sync unless the user explicitly asks to update them.
 
 ## Steps
 
@@ -51,11 +51,11 @@ Use this workflow after major edits (3+ active `.md` files, platform/component s
 
 6. **Check Reference & CAD Spec Compliance**
    - Verify reference specs stay aligned with active v1/v2+ parts.
-   - When `cad_reference_models.md` is present, verify compliance with `.agents/skills/cad-reference-spec/SKILL.md` (5-column schema, official-only links, weights, caliper checklist).
+   - When `docs/cad_reference_models.md` is present, verify compliance with `.agents/skills/cad-reference-spec/SKILL.md` (5-column schema, official-only links, weights, caliper checklist).
    - Do not bump "listings checked" dates unless live store listings were actually re-verified.
 
 7. **Run Independent Read-Only Subagent Audit**
-   Invoke a `research` subagent (read-only; no edits) to read all discovered active `.md` files (skipping `docs/`) and return a concise line-numbered pass/fail checklist for Steps 2–6.
+   Invoke a `research` subagent (read-only; no edits) to read all discovered active `.md` files (including `docs/*.md`, skipping non-Markdown image assets in `docs/`) and return a concise line-numbered pass/fail checklist for Steps 2–6.
 
 8. **Resolve Findings & Report**
    Fix any discrepancies caught, re-run Step 5 on touched terms if needed, and share a concise pass/fail summary with clickable `file://` links.
