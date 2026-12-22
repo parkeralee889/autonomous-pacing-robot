@@ -1,0 +1,86 @@
+# --- Python & Virtual Environments ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# --- ML Datasets, Track Footage & Model Weights ---
+# Store raw videos, datasets, and large checkpoints outside Git (e.g., GitHub Releases / HF)
+data/
+datasets/
+runs/
+weights/
+checkpoints/
+wandb/
+mlruns/
+tensorboard/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.h264
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.param
+*.bin
+*.tflite
+# Allow-list small curated production weights if needed later:
+# !models/deploy/*.onnx
+
+# --- Code-Based CAD & 3D Printing Outputs ---
+# Track parametric CAD source scripts (.py); ignore generated meshes, slices, and vendor downloads
+cad/exports/
+cad/reference/
+*.stl
+*.3mf
+*.obj
+*.gcode
+*.bgcode
+*.step
+*.stp
+*.iges
+*.igs
+*.bak
+# Allow-list final printable releases if desired later (or attach to GitHub Releases):
+# !cad/releases/*.stl
+# !cad/releases/*.3mf
+
+# --- Secrets, API Keys & Local Network Configs ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+wifi_config.*
+
+# --- Logs & Telemetry Dumps ---
+*.log
+logs/
+
+# --- Embedded / Firmware Builds (Optional v2 ESP32-S3) ---
+.pio/
+
+# --- OS & Editor Artifacts ---
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.tmp

@@ -1,0 +1,23 @@
+# Normalize line endings across Windows dev machine and Raspberry Pi 5 (Linux)
+* text=auto
+
+# Force LF on scripts and source files so Pi/Linux never hits CRLF errors
+*.py text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Ensure binary assets are never line-ending converted
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.pdf binary
+*.onnx binary
+*.stl binary
+*.3mf binary
+*.step binary
+*.stp binary
