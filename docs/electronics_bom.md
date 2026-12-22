@@ -6,11 +6,11 @@
 
 | Subsystem | Estimate | Included |
 | :--- | ---: | :--- |
-| Mechanical and power | ~$399.94 | Ford Fiesta ST Rally BL-2s (`74154-4`), Ovonic 7200 mAh hard-case two-pack (est. $65, w/ XT60→TRX adapters) and RPM sensor (using existing SkyRC e3 charger, LiPo bag and XT60 connectors) |
+| Mechanical and power | ~$406.93 | Ford Fiesta ST Rally BL-2s (`74154-4`), Ovonic 7200 mAh hard-case two-pack (est. $65, w/ XT60→TRX adapters), RPM sensor and brass heat-set inserts (using existing SkyRC e3 charger, LiPo bag and XT60 connectors) |
 | Electronics and compute | $292.33 | All 10 lines in section 1, including receiver, cables and M2 × 6.6 mm camera dampers |
-| **Combined v1** | **~$692.27** | Ranges ~$682–702 depending on live Amazon price of the Ovonic two-pack ($55–75; $677.26 at live $49.99 Prime Dec 19, 2026). Holds under $700 at the midpoint ($692.27) and live Ovonic price, exceeding $700 by $2.27 at the $75 upper bound. Assumes an existing 4-in-1 TX16S, SkyRC e3 charger, LiPo bag and XT60 plug. Excludes tools, optional upgrades and fabrication supplies. |
+| **Combined v1** | **~$699.26** | Ranges ~$689–709 depending on live Amazon price of the Ovonic two-pack ($55–75; $684.25 at live $49.99 Prime Dec 19, 2026). Holds under $700 at the midpoint ($699.26) and live Ovonic price, exceeding $700 by $9.26 at the $75 upper bound. Assumes an existing 4-in-1 TX16S, SkyRC e3 charger, LiPo bag and XT60 plug. Excludes tools, optional upgrades and other fabrication supplies. |
 
-**CSI camera fallback option.** The core estimate uses the in-stock ELP AR0234 110° USB camera ($79.99 on Amazon). Switching to the complete Raspberry Pi IMX296 CSI camera setup in section 2 ($100.70, +$20.71) brings the combined total to **~$712.98** at the $65 Ovonic estimate (ranging ~$703–723 with $55–75 two-pack pricing).
+**CSI camera fallback option.** The core estimate uses the in-stock ELP AR0234 110° USB camera ($79.99 on Amazon). Switching to the complete Raspberry Pi IMX296 CSI camera setup in section 2 ($100.70, +$20.71) brings the combined total to **~$719.97** at the $65 Ovonic estimate (ranging ~$710–730 with $55–75 two-pack pricing).
 
 ## 1. Core electronics and compute
 

@@ -13,7 +13,7 @@
 - **Official 2D Mechanical Drawings / Datasheets:**
   - **Traxxas Ford Fiesta ST Rally BL-2s (`#74154-4`)** (exploded views + Parts List PDF; direct caliper measurement required) and **Raspberry Pi 5 Active Cooler (`SC1148`)** (in addition to 2D PDFs/DXF for **Raspberry Pi 5** and **Pololu `#2806`**).
 - **Parametric Keep-Out Box Models (No Official CAD; Verify With Calipers):**
-  - **ELP AR0234 USB Camera (`ELP-USBGS1200P01-H110`)**, **Ovonic 2S 7200 mAh LiPo (`B0D95KXNSJ`)**, **Anker Zolo 10K (`A1688`)**, **Hobbywing RPM Sensor (`86060041`)**, **XT60 mated pair**, and **FlySky FS-iA10B**.
+  - **ELP AR0234 USB Camera (`ELP-USBGS1200P01-H110`)**, **Ovonic 2S 7200 mAh LiPo (`B0D95KXNSJ`)**, **Anker Zolo 10K (`A1688`)**, **Hobbywing RPM Sensor (`86060041`)**, **XT60 mated pair**, **FlySky FS-iA10B**, and **Okxiri Brass Heat-Set Threaded Inserts (`B0FVS6W7RF`)**.
 
 ## Code-Based CAD Tips (`Build123d` / `CadQuery`)
 
@@ -33,6 +33,7 @@ For code-based CAD (`Build123d` / `CadQuery`), exact millimeter envelopes, mount
 | **Anker Zolo 10K Power Bank (`A1688`)** | `109.9 × 65.5 × 25.0 mm` · `~217–223 g` | Custom 3D-printed cradle/strap (`+0.5–1.0 mm` fit clearance; no screw holes) | `13.7 cm` built-in USB-C cable/loop exit, side power button, USB-C & USB-A port faces | [Anker A1688 Product Specs](https://www.anker.com/products/a1688) |
 | **Hobbywing Brushless RPM Sensor (`86060041`)** | `23.0 × 10.0 × 2.0 mm` · `6 g` (w/ wires) | Zip-tie / double-sided tape or snap slot on deck | End exit relief for 2 motor-phase tap wires + 3-pin servo lead | [Hobbywing 86060041 Specs](https://www.hobbywingdirect.com/products/rpm-sensor) |
 | **XT60 Cable Connectors (Male / Female, Mated Pair)** | `20.5 × 15.5 × 8.1 mm` (mated plastic body, excl. wires); `7.2 mm` pin pitch; `3.5 mm` bullets | Free-hanging or optional 3D-printed deck cable clip | Rear heat-shrink & 12 AWG silicone wire bend radius (`≥15 mm` each end) | *Box-model from standard AMASS XT60 dimensions* |
+| **Okxiri 420-pc Brass Heat-Set Threaded Inserts (`B0FVS6W7RF`, `XMKJ1210-LMTQJ`)** | **`M2`:** `L = 2, 4 mm`, `OD = 3.2 mm` (60× ea)<br>**`M2.5`:** `L = 2.5, 4 mm`, `OD = 3.5 mm` (40× ea)<br>**`M3`:** `L = 4, 6, 8 mm`, `OD = 5.0 mm` (40× ea)<br>*(Also in kit: `M4` `4/6/8 × 6.0 OD` [20× ea], `M5` `6/8/10 × 7.0 OD` [10× ea], `M6` `8/10 × 8.0 OD` [5× ea]; 420 pcs total)* | Knurled brass heat-set inserts for PETG 3D-printed bosses/joints (`M2.5` for Pi 5 bosses; `M3` for 2-piece deck lap joint, front riser & camera mast; install w/ soldering iron at ~230–250 °C) | Listing omits pilot-hole IDs — test-print PETG holes ~`0.3–0.5 mm` under OD (`~2.8–2.9 mm` for `M2`, `~3.1–3.2 mm` for `M2.5`, `~4.5–4.6 mm` for `M3`), keep `≥1.5–2.0 mm` radial wall around bore & `≥+1.0–1.5 mm` extra depth below insert for melted PETG overflow | [Amazon B0FVS6W7RF Specs](https://www.amazon.com/dp/B0FVS6W7RF) *(dimensions from product gallery chart; verify OD with calipers)* |
 
 ---
 
@@ -71,6 +72,7 @@ For code-based CAD (`Build123d` / `CadQuery`), exact millimeter envelopes, mount
 4. **FlySky FS-iA10B Receiver:** Verify deck-cradle fit (`47.0 × 33.1 × 14.7 mm`) and allow `≥20 mm` rear bend clearance for the 3-pin servo leads plus dual `150 mm` antenna routing.
 5. **XT60 Cable Connectors:** Verify physical mated housing dimensions (`~20.5 × 15.5 × 8.1 mm`) and 12 AWG silicone wire bend radius if printing a deck cable clip.
 6. **Optional v2 LoRa Stack Heights & Pigtails:** Only if adding the v2 **XIAO ESP32-S3 + Wio-SX1262** USB LoRa phone bridge, verify physical stack height and IPEX antenna pigtail clearance.
+7. **Okxiri Brass Heat-Set Threaded Inserts (`B0FVS6W7RF`):** Measure actual knurled OD & length on the `M2` (`3.2 mm`), `M2.5` (`3.5 mm`), and `M3` (`5.0 mm`) inserts with calipers and print a quick PETG test-hole coupon on the Bambu Lab P2S (listing does not publish recommended hole diameters) before printing the full deck and Pi 5 bosses.
 
 ---
 

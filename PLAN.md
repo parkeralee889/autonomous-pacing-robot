@@ -13,7 +13,7 @@
 
 ## 2. Mechanical & Chassis Plan
 - **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [docs/cad_reference_models.md](./docs/cad_reference_models.md) and [docs/top_mount_concept.pdf](./docs/top_mount_concept.pdf)).
-- **Locked-In Base Vehicle ([docs/car_mechanical_bom.md](./docs/car_mechanical_bom.md), ~$399.94 core subtotal):**
+- **Locked-In Base Vehicle ([docs/car_mechanical_bom.md](./docs/car_mechanical_bom.md), ~$406.93 core subtotal):**
   - **Traxxas Ford Fiesta ST Rally BL-2s AWD (`#74154-4`, $329.95):** Pre-assembled 1/10 AWD platform built on the Traxxas **`#7422` Low-CG (LCG) chassis tub** with factory **Extreme Heavy Duty (EHD) suspension (`#9038`/`#9039` shock towers)**, long-travel oil-filled Ultra Shocks, **21 mm ground clearance** (safe for outdoor track debris), clipless rally body, `165 × 50 × 23/26 mm` battery bay, BL-2s 3300 KV brushless motor, and separate waterproof ESC & receiver.
   - **Battery & Charging (`~$65` for 2 packs):** **Ovonic 2S 7200 mAh 130C hard-case LiPo two-pack (`B0D95KXNSJ`, XT60 + included XT60→TRX adapters)** (~30–40 min / ~6–8 miles per pack at 12 mph; ~60–80 min across both packs). Uses existing **SkyRC e3** 2S/3S JST-XH balance charger, **LiPo fireproof safety bag**, and user-owned **XT60 male** connectors (test with included adapters during Traxxas's 30-day ESC warranty before soldering XT60 directly onto the ESC).
 - **Suspension & Vibration Isolation:** Run **100% stock** Fiesta long-travel oil Ultra Shocks + included snap-on preload spacer clips (no aftermarket springs or shock oil needed for the ~500 g v1 autonomy stack), and isolate the forward camera with M2 × 6.6 mm silicone FPV anti-vibration dampers.
@@ -21,7 +21,7 @@
 ---
 
 ## 3. Compute, Electronics & Safety
-*(Core electronics subtotal: **$292.33** · Combined v1 total: **~$692.27** — see [docs/electronics_bom.md](./docs/electronics_bom.md).)*
+*(Core electronics subtotal: **$292.33** · Combined v1 total: **~$699.26** — see [docs/electronics_bom.md](./docs/electronics_bom.md).)*
 - **Main Compute:** **Raspberry Pi 5 (2 GB)** + Official Active Cooler (`SC1148`) + SanDisk Extreme 64 GB microSD, running **CPU-only ONNX Runtime / NCNN for v1** (<650 MB RAM used at 60 FPS) **and handling all v1 steering/ESC hardware PWM and Hobbywing RPM GPIO interrupts directly in Python** (single-board v1; PCIe slot remains open for an optional AI HAT+ in v2/v3).
 - **Phone Control (v1 & Optional v2):** Built-in Pi 5 Wi-Fi hotspot + phone web UI for v1. The **Seeed Studio XIAO ESP32-S3 + Wio-SX1262 LoRa Kit (`102010611`)** is deferred to v2 optional upgrades solely as a plug-in USB long-range phone radio bridge (all v1 car wiring stays on the Pi 5).
 - **Hardware Safety Override:** Existing **RadioMaster TX16S (4-in-1 `MULTI`)** + **FlySky FS-iA10B** 10-ch PWM receiver + **Pololu 4-Channel RC Servo Multiplexer (`#2806`, assembled)** so flipping one switch hands steering & throttle back to manual control in milliseconds even if onboard software hangs.
