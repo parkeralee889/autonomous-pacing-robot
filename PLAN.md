@@ -12,7 +12,7 @@
 ---
 
 ## 2. Mechanical & Chassis Plan
-- **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [docs/cad_reference_models.md](./docs/cad_reference_models.md)).
+- **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [docs/cad_reference_models.md](./docs/cad_reference_models.md) and [docs/top_mount_concept.pdf](./docs/top_mount_concept.pdf)).
 - **Locked-In Base Vehicle ([docs/car_mechanical_bom.md](./docs/car_mechanical_bom.md), ~$399.94 core subtotal):**
   - **Traxxas Ford Fiesta ST Rally BL-2s AWD (`#74154-4`, $329.95):** Pre-assembled 1/10 AWD platform built on the Traxxas **`#7422` Low-CG (LCG) chassis tub** with factory **Extreme Heavy Duty (EHD) suspension (`#9038`/`#9039` shock towers)**, long-travel oil-filled Ultra Shocks, **21 mm ground clearance** (safe for outdoor track debris), clipless rally body, `165 × 50 × 23/26 mm` battery bay, BL-2s 3300 KV brushless motor, and separate waterproof ESC & receiver.
   - **Battery & Charging (`~$65` for 2 packs):** **Ovonic 2S 7200 mAh 130C hard-case LiPo two-pack (`B0D95KXNSJ`, XT60 + included XT60→TRX adapters)** (~30–40 min / ~6–8 miles per pack at 12 mph; ~60–80 min across both packs). Uses existing **SkyRC e3** 2S/3S JST-XH balance charger, **LiPo fireproof safety bag**, and user-owned **XT60 male** connectors (test with included adapters during Traxxas's 30-day ESC warranty before soldering XT60 directly onto the ESC).
@@ -144,6 +144,5 @@ flowchart TD
 ---
 
 ## 8. Open Decisions Before Ordering
-- **Small Fasteners Check:** Confirm you have **M2** screws/nuts/washers (camera + M2 × 6.6 mm dampers) and **4× M2.5** screws/standoffs (Raspberry Pi 5) on hand alongside your existing M3 hardware.
-- **Layout Diagrams:** Update or replace the 3 legacy 4-Tec diagrams in `docs/` (`mount_overview_layout.jpg`, `4tec_mount_connection_exploded.jpg`, `4tec_topdown_mount_overlay.jpg`) for the Fiesta ST Rally (`74154-4`).
-- **Repo Setup:** Initialize `.gitignore` + portfolio `README.md`.
+- **Fasteners & Standoffs (Resolved):** M2/M2.5/M3 screw/washer/nut kit (`B0FF4W7X12`), M2–M8 nyloc locknuts (`B0D817NBYV`), and M2–M6 brass heat-set inserts (`B0FVS6W7RF`) are ordered. No purchased standoffs—any required standoffs (e.g., Pi 5 `≥ 3–4 mm` clearance) will be **3D-printed**.
+- **Repo Setup:** `.gitignore`, v1 folders, and placeholder `README.md` are initialized; expand `README.md` into a full portfolio page once build/results progress.
