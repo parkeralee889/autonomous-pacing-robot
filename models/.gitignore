@@ -1,0 +1,5 @@
+# Keep just the paired prototype releases alongside their CAD sources.
+!p0?_*/p0?_*_front.stl
+!p0?_*/p0?_*_rear.stl
+!p0?_*/p0?_*_front.step
+!p0?_*/p0?_*_rear.step
