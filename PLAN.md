@@ -12,11 +12,11 @@
 ---
 
 ## 2. Mechanical & Chassis Plan
-- **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [docs/cad_reference_models.md](./docs/cad_reference_models.md) and [docs/top_mount_concept.pdf](./docs/top_mount_concept.pdf)).
+- **Hybrid Build Approach:** Start from a factory-assembled 1/10-scale RC chassis (keeping factory oil-filled shocks, steering linkage, axles, and differentials intact) and 3D-print only the upper mounting deck, anti-vibration camera mount, and electronics mounts/enclosures (see [docs/cad_reference_models.md](./docs/cad_reference_models.md) and [docs/top_mount_design_v2.pdf](./docs/top_mount_design_v2.pdf)).
 - **Locked-In Base Vehicle ([docs/car_mechanical_bom.md](./docs/car_mechanical_bom.md), ~$406.93 core subtotal):**
   - **Traxxas Ford Fiesta ST Rally BL-2s AWD (`#74154-4`, $329.95):** Pre-assembled 1/10 AWD platform built on the Traxxas **`#7422` Low-CG (LCG) chassis tub** with factory **Extreme Heavy Duty (EHD) suspension (`#9038`/`#9039` shock towers)**, long-travel oil-filled Ultra Shocks, **21 mm ground clearance** (safe for outdoor track debris), clipless rally body, `165 × 50 × 23/26 mm` battery bay, BL-2s 3300 KV brushless motor, and separate waterproof ESC & receiver.
   - **Battery & Charging (`~$65` for 2 packs):** **Ovonic 2S 7200 mAh 130C hard-case LiPo two-pack (`B0D95KXNSJ`, XT60 + included XT60→TRX adapters)** (~30–40 min / ~6–8 miles per pack at 12 mph; ~60–80 min across both packs). Uses existing **SkyRC e3** 2S/3S JST-XH balance charger, **LiPo fireproof safety bag**, and user-owned **XT60 male** connectors (test with included adapters during Traxxas's 30-day ESC warranty before soldering XT60 directly onto the ESC).
-- **Suspension & Vibration Isolation:** Run **100% stock** Fiesta long-travel oil Ultra Shocks + included snap-on preload spacer clips (no aftermarket springs or shock oil needed for the ~500 g v1 autonomy stack), and isolate the forward camera with M2 × 6.6 mm silicone FPV anti-vibration dampers.
+- **Suspension & Vibration Isolation:** Run **100% stock** Fiesta long-travel oil Ultra Shocks + included snap-on preload spacer clips (no aftermarket springs or shock oil needed for the ~500 g v1 autonomy stack), bolt the upper deck onto stay-on PETG shock-tower adapters with bottom-inserted `M3` brass heat-set inserts + a `2 mm` damping gasket, and isolate the forward camera (`12°` downward default pitch, `0°–20°` adjustable mast) with M2 × 6.6 mm silicone FPV anti-vibration dampers.
 
 ---
 
