@@ -34,7 +34,7 @@
 
 ## 4. Machine Learning & Vision Methodology
 - **Phased ML Roadmap:**
-  - **v1 (Core POC):** Modular **Vision Lane-Perception CNN + Pure Pursuit Geometric Steering** (`RGB Frame -> Left/Right Lane Lines -> Pure Pursuit -> Servo Angle`), benchmarked against a classical OpenCV lane-detection baseline.
+  - **v1 (Core POC):** Modular **Vision Lane-Perception CNN + Pure Pursuit Geometric Steering** (`RGB Frame -> Driving Path (TBD) -> Pure Pursuit -> Servo Angle`), benchmarked against a classical OpenCV lane-detection baseline.
   - **v2 (Post-POC Safety):** Lightweight obstacle/person/hurdle detection (`YOLOv8n` / `YOLO11n`) on the forward camera for automatic safety braking.
   - **v3 (Stretch Goal):** Rear-facing camera runner tracking and automated split analytics ("Smart Rabbit").
 - **Why Modular Vision + Pure Pursuit:** Avoids sim-to-real oscillation at 15 mph and human RC thumb jitter from end-to-end behavioral cloning, scales cleanly across 4–18+ mph via speed-adjusted lookahead without retraining, enables visual line-overlay debugging, and natively supports future line-offset riding.
@@ -46,9 +46,9 @@
 
 ---
 
-## 5. Pacing & Lane Following (v1 — Lane 1 First)
-- **Lane Following (v1 — Innermost Lane 1):** Start on the innermost lane (**Lane 1**, exact 400 m) so the robot runs at one constant target speed all the way around the oval—no dynamic curve speed-ups needed for the first working prototype. The robot is placed manually in Lane 1 and stays centered between the lane lines.
-- **Constant-Speed Pacing (v1):** Hold the programmed target pace using closed-loop **Hobbywing motor RPM** speed feedback calibrated against a stopwatch over a measured 400 m lap.
+## 5. Pacing & Lane Following (v1)
+- **Driving Path (TBD):** The robot will follow track markings using its forward camera. The choice of driving path is still open.
+- **Pacing (v1):** Hold the programmed target pace using closed-loop **Hobbywing motor RPM** speed feedback calibrated over a known distance. Any pace adjustments for the chosen driving path are TBD.
 
 ---
 
@@ -129,7 +129,7 @@ flowchart TD
 - **Adjusting trims or speeds?** → `config/`
 - **Changing how the car sees or drives?** → `src/pacer/`
 - **Training a better lane model on your RTX 3070?** → `ml/` (reading from `data/`, writing to `models/`)
-- **Setting up the Pi or syncing before/after a track day?** → `pi/` & `scripts/`
+- **How will the Pi steer and hold pace?** → [Raspberry Pi software plan](./docs/raspberry_pi.md)
 
 ---
 
@@ -138,7 +138,7 @@ flowchart TD
 - [ ] **Phase 2 — Mechanical Integration & Manual RC Bring-Up:** CAD/3D-print top deck, camera mount, and enclosures; wire power, Pi 5 PWM/RPM GPIO, and RC override mux; verify fail-safe takeover on a track.
 - [ ] **Phase 3 — Track Data Collection & OpenCV Baseline:** Record multi-condition track footage, implement Pure Pursuit steering, and build a classical OpenCV lane-following baseline.
 - [ ] **Phase 4 — Custom ML Lane Model:** Run the RTX 3070 active-learning pipeline, export to ONNX/NCNN at 60 FPS on Pi 5 CPU, and benchmark accuracy/stability against OpenCV.
-- [ ] **Phase 5 — Closed-Loop Pacing & Lap Accuracy:** Integrate closed-loop motor RPM speed control in Lane 1 and validate 400 m–3,200 m split accuracy with a runner.
+- [ ] **Phase 5 — Closed-Loop Pacing & Lap Accuracy:** Integrate closed-loop motor RPM speed control and validate 400 m–3,200 m split accuracy with a runner.
 - [ ] **Phase 6 — Post-POC Extensions (v2+):** Add forward obstacle safety braking, selectable line-offset riding, multi-lane pacing, optional **XIAO ESP32-S3 + Wio-SX1262** USB LoRa long-range phone bridge, and optional rear runner tracking.
 
 ---
