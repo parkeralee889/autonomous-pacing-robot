@@ -57,6 +57,10 @@ cad/reference/
 # Allow-list final printable releases if desired later (or attach to GitHub Releases):
 # !cad/releases/*.stl
 # !cad/releases/*.3mf
+!/models/height_test/height_bar.stl
+!/models/height_test/height_bar.step
+!/models/height_test/front_posts.stl
+!/models/height_test/front_posts.step
 
 # --- Secrets, API Keys & Local Network Configs ---
 .env
