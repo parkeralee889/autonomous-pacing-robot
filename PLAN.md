@@ -21,8 +21,8 @@
 ---
 
 ## 3. Compute, Electronics & Safety
-*(Core electronics subtotal: **$292.33** · Combined v1 total: **~$699.26** — see [docs/electronics_bom.md](./docs/electronics_bom.md).)*
-- **Main Compute:** **Raspberry Pi 5 (2 GB)** + Official Active Cooler (`SC1148`) + SanDisk Extreme 64 GB microSD, running **CPU-only ONNX Runtime / NCNN for v1** (<650 MB RAM used at 60 FPS) **and handling all v1 steering/ESC hardware PWM and Hobbywing RPM GPIO interrupts directly in Python** (single-board v1; PCIe slot remains open for an optional AI HAT+ in v2/v3).
+*(Core electronics subtotal: **$329.83** · Combined v1 total: **~$736.76** ($36.76 above target) — see [docs/electronics_bom.md](./docs/electronics_bom.md).)*
+- **Main Compute:** **Raspberry Pi 5 (8 GB)** + Official Active Cooler (`SC1148`) + SanDisk Extreme 64 GB microSD, running **CPU-only ONNX Runtime / NCNN for v1** (target 60 FPS, measure RAM use on the robot) **and handling all v1 steering/ESC hardware PWM and Hobbywing RPM GPIO interrupts directly in Python** (single-board v1; PCIe slot remains open for an optional AI HAT+ in v2/v3).
 - **Phone Control (v1 & Optional v2):** Built-in Pi 5 Wi-Fi hotspot + phone web UI for v1. The **Seeed Studio XIAO ESP32-S3 + Wio-SX1262 LoRa Kit (`102010611`)** is deferred to v2 optional upgrades solely as a plug-in USB long-range phone radio bridge (all v1 car wiring stays on the Pi 5).
 - **Hardware Safety Override:** Existing **RadioMaster TX16S (4-in-1 `MULTI`)** + **FlySky FS-iA10B** 10-ch PWM receiver + **Pololu 4-Channel RC Servo Multiplexer (`#2806`, assembled)** so flipping one switch hands steering & throttle back to manual control in milliseconds even if onboard software hangs.
 - **Power Isolation:** Dedicated **Anker Zolo 10K (`A1688`, 5 V / 3 A USB-C)** power bank powering the Pi 5 and camera—electrically isolating compute from motor voltage sags without soldering (optional single-battery Pololu `D24V50F5` regulator noted in [docs/electronics_bom.md](./docs/electronics_bom.md)).

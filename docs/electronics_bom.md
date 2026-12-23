@@ -7,16 +7,16 @@
 | Subsystem | Estimate | Included |
 | :--- | ---: | :--- |
 | Mechanical and power | ~$406.93 | Ford Fiesta ST Rally BL-2s (`74154-4`), Ovonic 7200 mAh hard-case two-pack (est. $65, w/ XT60→TRX adapters), RPM sensor and brass heat-set inserts (using existing SkyRC e3 charger, LiPo bag and XT60 connectors) |
-| Electronics and compute | $292.33 | All 10 lines in section 1, including receiver, cables and M2 × 6.6 mm camera dampers |
-| **Combined v1** | **~$699.26** | Ranges ~$689–709 depending on live Amazon price of the Ovonic two-pack ($55–75; $684.25 at live $49.99 Prime Dec 19, 2026). Holds under $700 at the midpoint ($699.26) and live Ovonic price, exceeding $700 by $9.26 at the $75 upper bound. Assumes an existing 4-in-1 TX16S, SkyRC e3 charger, LiPo bag and XT60 plug. Excludes tools, optional upgrades and other fabrication supplies. |
+| Electronics and compute | $329.83 | All 10 lines in section 1, including receiver, cables and M2 × 6.6 mm camera dampers |
+| **Combined v1** | **~$736.76** | The $55–75 Ovonic two-pack estimate puts the total at $726.76–746.76, above the $700 target throughout. The $49.99 Prime price recorded December 19, 2026 would bring it to $721.75. Assumes an existing 4-in-1 TX16S, SkyRC e3 charger, LiPo bag and XT60 plug. Excludes tools, optional upgrades and other fabrication supplies. |
 
-**CSI camera fallback option.** The core estimate uses the in-stock ELP AR0234 110° USB camera ($79.99 on Amazon). Switching to the complete Raspberry Pi IMX296 CSI camera setup in section 2 ($100.70, +$20.71) brings the combined total to **~$719.97** at the $65 Ovonic estimate (ranging ~$710–730 with $55–75 two-pack pricing).
+**CSI camera fallback option.** The core estimate uses the in-stock ELP AR0234 110° USB camera ($79.99 on Amazon). Switching to the complete Raspberry Pi IMX296 CSI camera setup in section 2 ($100.70, +$20.71) brings the combined total to **~$757.47** at the $65 Ovonic estimate (ranging $747.47–767.47 with $55–75 two-pack pricing).
 
 ## 1. Core electronics and compute
 
 | Part | Direct product page | Buy | Line cost | What to check |
 | :--- | :--- | :--- | ---: | :--- |
-| **Raspberry Pi 5, 2 GB** | [CanaKit · PI5-2GB](https://www.canakit.com/raspberry-pi-5-2gb.html?cid=USD) · [Adafruit · 6007](https://www.adafruit.com/product/6007) | 1 | $77.50 | Select **2 GB Board Only** at CanaKit. Adafruit listed the same capacity at $90. Benchmark the target 60 FPS pipeline on the assembled robot. |
+| **Raspberry Pi 5, 8 GB** | Micro Center (purchased) | 1 owned | $115.00 | Included in the project total. Benchmark the target 60 FPS pipeline on the assembled robot. |
 | **Raspberry Pi 5 Active Cooler** | [CanaKit · RSP-ACTIVE-COOLER](https://www.canakit.com/raspberry-pi-5-active-cooler.html?cid=USD) · [PiShop · SC1148](https://www.pishop.us/product/raspberry-pi-active-cooler/) · [Amazon · B0CLXZBR5P](https://www.amazon.com/dp/B0CLXZBR5P) | 1 | $11.95 | Official heatsink and PWM blower for the Pi 5. Leave air clearance above it. Amazon lists the official SC1148 at $11.95 Prime (Sold & Shipped by Amazon.com). |
 | **SanDisk Extreme 64 GB microSDXC** | [Samy’s Camera · SDSQXH9-064G-GZ6MA](https://www.samys.com/p/MicroSD-Memory-Cards/SDSQXH9-064G-GZ6MA/SanDisk-64GB-Extreme-UHS-I-microSDXC-Memory-Card/278818.html) · [Amazon · B09X7C7LL1](https://www.amazon.com/dp/B09X7C7LL1) | 1 | $28.99 | UHS-I, U3, V30, A2. For Raspberry Pi OS and recorded training clips. Amazon lists SDSQXAH-064G-GN6MA at ~$29.16 Prime via 3P seller (verify genuine card). |
 | **ELP AR0234 110° color global-shutter USB camera** | [Amazon · B0C3C5P44Y](https://www.amazon.com/dp/B0C3C5P44Y) · [ELP Official · USBGS1200P01-H110](https://www.elpcctv.com/elp-1200p-90fps-ar0234-sensor-global-shutter-usb-camera-with-m12-no-distortion-112-degrees-lens-p-733.html) | 1 | $79.99 | Select **110degree No Distortion Lens** (`ELP-USBGS1200P01-H110`, 1/2.6" AR0234, 90 FPS MJPG at 1920 × 1200 / 1080p, 160–190 mA USB 2.0 UVC, 1 m cable, 38 × 38 mm PCB, fixed-focus M12 lens). |
@@ -38,7 +38,7 @@ These replace core lines. For the CSI camera, buy all three camera items togethe
 | **Raspberry Pi Global Shutter Camera** | [SparkFun · SEN-21803](https://www.sparkfun.com/raspberry-pi-global-shutter-camera.html) | $63.75 | IMX296 color sensor. Replaces the USB camera and requires the next two items. |
 | **6 mm wide-angle CS lens** | [PiShop · 877-1](https://www.pishop.us/product/6mm-wide-angle-lens-for-raspberry-pi-hq-camera-cs/) | $34.00 | CS-mount lens for the Raspberry Pi camera. |
 | **200 mm camera cable** | [PiShop · Standard to Mini V2](https://www.pishop.us/product/raspberry-pi-camera-cable-standard-mini-200mm-v2/) | $2.95 | 15-pin camera end to 22-pin Pi 5 end. Complete CSI camera setup **$100.70**. |
-| **Raspberry Pi 5, 4 GB** | [CanaKit · PI5-4GB](https://www.canakit.com/raspberry-pi-5-4gb.html?cid=USD) | $110.00 | Select Board Only. Adds $32.50 over the 2 GB board. |
+| **Raspberry Pi 5, 4 GB** | [CanaKit · PI5-4GB](https://www.canakit.com/raspberry-pi-5-4gb.html?cid=USD) | $110.00 | Listed at $5 less than the purchased 8 GB board. |
 | **Original Anker PowerCore Slim 10000 PD** | [B&H · A1231011](https://www.bhphotovideo.com/c/product/1567075-REG/anker_a1231011_powercore_slim_10000mah_portable.html/overview) | Unavailable | Model reference only. B&H lists this version as no longer available. The core total uses the Zolo. |
 | **Single-battery Pi power option** | [Pololu D24V50F5 · 2851](https://www.pololu.com/product/2851) · [Gens ace XT60 splitter · GEAX6M2X6F](https://www.genstattu.com/gens-ace-xt60-male-to-2x-xt60-female-adapter-awg-14-150mm/) | $32.95 + $3.99 | For an XT60 pack. Requires additional wiring and a suitable Pi power connection. The bare regulator does not negotiate USB-C power. Verify dropout and temperature at the intended load. |
 | **Alternative servo leads, 150 mm** | [Pololu · 779](https://www.pololu.com/product/779) | $3.66 each | Pololu calls the socket-to-socket leads female-to-female. Three separate leads cost $10.98. |
@@ -78,7 +78,7 @@ flowchart TD
 
     subgraph Autonomy["Autonomy Compute & Sensors (v1 — Pi 5 Direct)"]
         BANK["Anker Zolo A1688 Power Bank"]
-        PI["Raspberry Pi 5 (2 GB + Active Cooler)"]
+        PI["Raspberry Pi 5 (8 GB + Active Cooler)"]
         CAM["ELP AR0234 110° RGB Global-Shutter Camera"]
         RPM["Hobbywing RPM Sensor (86060041)"]
 
