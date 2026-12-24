@@ -80,7 +80,7 @@ For code-based CAD (`Build123d` / `CadQuery`), exact millimeter envelopes, mount
 
 ### Shock tower mounting heights
 
-The closest-to-level fit on the car used **25.52 mm at the front (M1, #9038)** and **16.00 mm at the rear (M3, #9039)**. Measure vertically from each tower’s seating surface to the flat deck support face, excluding gaskets. The front requires **9.52 mm more rise** than the rear.
+The front shock tower’s seating surface is lower than the rear’s. To compensate, the **front support is 9.52 mm taller** than the rear support. The closest-to-level fit used a **25.52 mm front support (M1, #9038)** and a **16.00 mm rear support (M3, #9039)**. Measure each support vertically from the tower’s seating surface to the flat deck support face, excluding gaskets.
 
 This fit establishes the relative height difference only. Absolute seat heights above the flat chassis belly remain unverified.
 
