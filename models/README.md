@@ -1,5 +1,9 @@
 # Fiesta shock-tower adapters
 
+**Latest Arch fit test** — Print the [25.52 mm front](p01_arch/front_25_52.stl) with the [original 16 mm rear](p01_arch/p01_arch_rear.stl). The [four-ring test](height_test/README.md) gave the best level reading. Confirm the assembled pair with the comparison bar on both sides. The five original designs and their height calculations below describe the earlier prototypes.
+
+Print the revised front deck face down with a 0.20 mm first layer and 0.12 mm subsequent layers (212 total). The fit check assumes PLA. Preview support inside the counterbores and clear the washer seats before fitting. The original screw ledges and insert pockets are retained. [STEP](p01_arch/front_25_52.step) · [Generator](calibrated_arch.py)
+
 Pick one row and print its front and rear STL files in millimetres. Each folder also has editable STEP solids and its own shape generator. The comparison shows the installed orientation, front on the left and rear on the right, with the five pairs stacked for display. Each pair presents four metal threads to the removable top.
 
 [View all five pairs](overview.png)
@@ -16,13 +20,17 @@ Volumes are from the nominal STEP solids. Actual filament use depends on slicing
 
 ## Check level before printing
 
+For the revised Arch, use the [current adapter heights](../docs/cad_reference_models.md#arch-adapter-heights) and verify both sides after assembly. The estimates and regeneration instructions below apply only to the original five pairs.
+
 Use the [chassis measurements and keep-outs in section 6](../docs/cad_reference_models.md) with the clipless arches removed. Measure vertically from the **same flat chassis belly datum** to both front boss tops and both rear saddle lands around the recessed holes. Measuring to the bottom of the recess changes the result.
 
-The supplied front rises **33 mm** from an estimated 81 mm seat. The rear rises **16 mm** from an estimated 98 mm seat. Both contact faces therefore sit at **114 mm**. Equal 2 mm gaskets put the top underside at 116 mm before compression. The supplied parts compensate for a **17 mm** seat difference. The estimates allow a difference of 14–20 mm, so a physical check matters.
+The original five pairs used an estimated 81 mm front seat and 98 mm rear seat. Their **33 mm** front and **16 mm** rear rises targeted 114 mm above the belly. The physical fit test supersedes that estimate for the revised Arch.
 
 If measured values differ, set `front_seat_z` and `rear_seat_z` in [mounts.py](mounts.py) and run `cad run models/mounts.py` from the project root with text-to-cad (tested with 0.11.30). This regenerates all ten STEP and STL files. The target is the higher of 114 mm and rear seat height plus 16 mm. Each rise is target minus its own seat height. The supported input ranges are 80–82 mm front and 96–100 mm rear. Recheck the entire stack if that raises the target. Check side-to-side level separately.
 
 ## Print and fit
+
+For the revised Arch, follow the PLA layer settings at the top of this page. The PETG settings, `insert_pilot` parameter and five-pair verification below apply to the original designs. The calibrated generator uses a fixed 4.6 mm pilot. Check insert fit on scrap of the same material.
 
 1. **Print deck face down** as exported. Use PETG, a 0.4 mm nozzle, 0.2 mm layers and solid bolt columns and insert bosses. Preview the annular washer ledges inside the deep counterbores. Remove sagging strands or support before fitting washers. The flat deck face must stay flat.
 2. **Dry-fit without forcing screws.** Front hole pitch is 38.4 mm with Ø3.2 mm passages, leaving little tolerance for shrinkage. Check that the front ridge fits the 32 mm opening and the rear pads bear evenly on the saddle. The 45.9 mm rear footprint widens 7.5 mm above the seat. Check shoulder and shock-cap clearance, then cycle the suspension and steering. Check both top faces with a straightedge.

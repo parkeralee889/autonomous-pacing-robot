@@ -1,5 +1,7 @@
 # Front-to-rear height test
 
+**Fit result:** The four-ring fine pair (25.52 mm) gave the best level reading with the original 16 mm Arch rear. This selects a front rise for the [revised Arch](../p01_arch/front_25_52.stl). Confirm level with the full adapter installed on both sides. The test measured relative fit and did not establish absolute tower heights.
+
 Print one [comparison bar](height_bar.stl) and move it between the left and right sides of the [Arch pair](../p01_arch/). The [STEP file](height_bar.step) and [generator](height_bar.py) are also available.
 
 The 343 × 14 × 8 mm bar extends 10 mm beyond each hole center. Its two round Ø3.5 mm holes are 323 mm apart, the midpoint of the estimate in [section 6 of the chassis reference](../../docs/cad_reference_models.md). Use the outer deck holes, 32 mm to either side of the car centerline. The inner holes fasten the adapters to the towers.
