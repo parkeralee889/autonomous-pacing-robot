@@ -41,4 +41,19 @@ Leave the rear Arch in place. Replace the front Arch with the three-ring pair, n
 
 Move the bar **inward** to rest on one post and the rim around the corresponding inner rear tower screw opening. Check the rear screw head is below the rim. Rest the bar loose for this height test. The posts have straight bores without the Arch washer ledges. Use the original Arch pair for the outer screw spacing test.
 
-Measure both sides as above. If the front reads high, try fewer rings. If low, try more. Once readings repeat within a layer, the [generator](front_posts.py) can produce a finer set by changing the middle height and setting the step to 0.12 mm. [Editable solids](front_posts.step)
+Measure both sides as above. If the front reads high, try fewer rings. If low, try more. [Editable solids](front_posts.step)
+
+## Refine the 25.40 mm result
+
+The original five-ring pair came closest to level. It was the tallest tested, so the [fine set](fine_posts.stl) includes four taller pairs and two shorter ones. A long flat on the wide body identifies the fine set. The narrow locating feet are unchanged.
+
+For this set, use **0.20 mm for the initial layer and 0.12 mm for subsequent layers**. Keep variable layer height off, use 100% scale, and print wide ends down as supplied. In the sliced preview, one pair should finish on each layer from 209 through 215.
+
+| Fine set rings | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Height (mm) | 25.16 | 25.28 | 25.40 | 25.52 | 25.64 | 25.76 | 25.88 |
+| Layers | 209 | 210 | 211 | 212 | 213 | 214 | 215 |
+
+Start with three rings to repeat the original result. Try two and four rings to check which direction improves level. If the level cannot distinguish adjacent pairs, measure the ends directly and repeat after reseating. Record the actual printed heights and the remaining difference on each side before selecting a final rise.
+
+[Fine set source](fine_posts.py) · [STEP](fine_posts.step)

@@ -61,6 +61,8 @@ cad/reference/
 !/models/height_test/height_bar.step
 !/models/height_test/front_posts.stl
 !/models/height_test/front_posts.step
+!/models/height_test/fine_posts.stl
+!/models/height_test/fine_posts.step
 
 # --- Secrets, API Keys & Local Network Configs ---
 .env

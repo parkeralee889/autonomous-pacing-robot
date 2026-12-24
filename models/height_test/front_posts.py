@@ -12,12 +12,15 @@ CENTER = model.param("middle_height", 24.44, min=23, max=27, unit="mm")
 STEP = model.param("height_step", 0.48, min=0.12, max=0.6, unit="mm")
 
 
-def post(height, count, side):
+def post(height, count, side, fine=False, layer_height=.12):
     # Same local section as the front branch of models/interface.py, flipped for print.
     z = height - 8
     foot = bd.Pos(0, 0, z + 4) * bd.Cylinder(3.7, 8)
     foot &= bd.Pos(0, side * 1.8, z + 4) * bd.Box(10, 10, 10)
     body = bd.Pos(0, 0, z / 2) * bd.Cylinder(6, z)
+    if fine:
+        # A continuous flat distinguishes fine gauges even when mixed with the originals.
+        body -= bd.Pos(7.2, 0, z / 2) * bd.Box(4, 14, z+2)
     # Shallow V rings identify matched pairs without touching either measuring face.
     for i in range(count):
         c = 3 + 2.2 * i
@@ -27,7 +30,7 @@ def post(height, count, side):
     part = part.solid()
     assert part.is_valid and abs(part.bounding_box().size.Z - height) < 1e-5
     part.label = f"{count} rings {height:.2f} mm {'A' if side == 1 else 'B'}"
-    part.material = plastics.pla(process=fdm(layer_height_mm=.12))
+    part.material = plastics.pla(process=fdm(layer_height_mm=layer_height))
     part.color = "#168879" if count == 3 else "#347eaf"
     return part
 
