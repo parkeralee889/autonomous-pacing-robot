@@ -18,7 +18,7 @@ The Pi will send both commands to a hardware switch. The driver can switch steer
 ## What to build first
 
 1. **Record a manual lap.** Save camera footage on the Pi in `data/`. Replay it on the Windows PC and draw the detected lane lines and steering target over the video.
-2. **Compare lane detectors.** Start with OpenCV. Train a model on the PC and export it to `models/` for the Pi. Both detectors will report lane positions in the same format so we can compare them without changing the steering code. The target on the Pi is 60 frames per second.
+2. **Train and deploy the ML lane detector.** Train the lane model on the PC, test its overlays on the recorded video, and export it to `models/` for the Pi. The target on the Pi is 60 frames per second.
 3. **Test steering and pacing.** Check manual takeover before driving autonomously. Save steering center, neutral throttle, and the RPM conversion in `config/calibration.yaml`. Tune steering lookahead and speed response in `config/robot.yaml`.
 
 See the [project roadmap](../PLAN.md#7-build-roadmap--milestones) for the full build sequence.

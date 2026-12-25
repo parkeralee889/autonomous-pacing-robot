@@ -5,7 +5,7 @@
 ## 1. Project Overview & Goals
 - **Objective:** Build an autonomous ground vehicle that paces runners around a standard 400 m oval track at a programmed workout pace (**4:00–8:00/mile**, ~**7.5–15 mph / 3.35–6.7 m/s**).
 - **Power Headroom:** Design drivetrain and gearing for **20+ mph** top speed so sustained pacing at 10–15 mph runs at ~35–50% power, preventing thermal throttling over multi-mile sessions.
-- **Core Technical Goal:** Feature a custom real-world **Machine Learning** perception model benchmarked against a classical OpenCV baseline.
+- **Core Technical Goal:** Feature a custom real-world **Machine Learning** lane-perception model running live on the Raspberry Pi 5.
 - **Timeline & Budget:** **2–4 months**; **~$650–$700** target hardware spend (lenient on 3D-printing filament and spare R&D parts).
 - **Available Resources:** Desktop PC with **NVIDIA RTX 3070 (8 GB VRAM)** for local ML training/auto-labeling, 3D printer + CAD workflow, and regular access to a 400 m track for real-world data collection and testing.
 
@@ -34,7 +34,7 @@
 
 ## 4. Machine Learning & Vision Methodology
 - **Phased ML Roadmap:**
-  - **v1 (Core POC):** Modular **Vision Lane-Perception CNN + Pure Pursuit Geometric Steering** (`RGB Frame -> Driving Path (TBD) -> Pure Pursuit -> Servo Angle`), benchmarked against a classical OpenCV lane-detection baseline.
+  - **v1 (Core POC):** Modular **Vision Lane-Perception CNN + Pure Pursuit Geometric Steering** (`RGB Frame -> Driving Path (TBD) -> Pure Pursuit -> Servo Angle`).
   - **v2 (Post-POC Safety):** Lightweight obstacle/person/hurdle detection (`YOLOv8n` / `YOLO11n`) on the forward camera for automatic safety braking.
   - **v3 (Stretch Goal):** Rear-facing camera runner tracking and automated split analytics ("Smart Rabbit").
 - **Why Modular Vision + Pure Pursuit:** Avoids sim-to-real oscillation at 15 mph and human RC thumb jitter from end-to-end behavioral cloning, scales cleanly across 4–18+ mph via speed-adjusted lookahead without retraining, enables visual line-overlay debugging, and natively supports future line-offset riding.
@@ -79,11 +79,11 @@ flowchart TD
     end
 
     subgraph CORE_ZONE["4. The Robot Brain (Runs on Pi 5 & PC Replay)"]
-        ROBOT["src/pacer/\n• Shared image crop & preprocessing\n• Perception: OpenCV baseline & ONNX ML\n• Control: Pure Pursuit steering + RPM pacing\n• Pi 5 hardware I/O + phone Wi-Fi web UI"]:::robot
+        ROBOT["src/pacer/\n• Shared image crop & preprocessing\n• Perception: ONNX ML lane detector\n• Control: Pure Pursuit steering + RPM pacing\n• Pi 5 hardware I/O + phone Wi-Fi web UI"]:::robot
     end
 
     subgraph TRAIN_ZONE["5. Offline ML Factory (RTX 3070 PC)"]
-        ML["ml/\n• Extract frames from track videos\n• Active learning & PyTorch training\n• Benchmark ML vs. OpenCV\n• Export ONNX + metadata contract"]:::ml
+        ML["ml/\n• Extract frames from track videos\n• Active learning & PyTorch training\n• Evaluate accuracy & Pi 5 FPS\n• Export ONNX + metadata contract"]:::ml
     end
 
     subgraph OPS_ZONE["6. Pi Setup, Bench Tools & Tests"]
@@ -102,7 +102,7 @@ flowchart TD
     OPS -->|"Deploys code & sets up Pi 5"| ROBOT
     ROBOT -->|"Records track sessions"| DATA
     DATA -->|"Feeds training & labeling"| ML
-    ROBOT -.->|"Shares exact preprocess & OpenCV"| ML
+    ROBOT -.->|"Shares exact preprocess"| ML
     ML -->|"Exports verified model"| MODELS
     MODELS -->|"Loaded at 60 FPS on Pi 5"| ROBOT
 ```
@@ -116,8 +116,8 @@ flowchart TD
 | **`PLAN.md` + `docs/`** | Purple | Project source of truth | Roadmap, BOMs, budgets, wiring diagram, pinouts, track safety checklist, measured Fiesta ST Rally CAD specs |
 | **`cad/`** | Orange | 3D modeling & printing | All chassis coordinates/tolerances (`params.py`), parametric deck/mast scripts, and local STL/3MF exports |
 | **`config/`** | Gold | Tuning without touching code | **Physical trims** (`calibration.yaml`: steering center, ESC neutral, RPM scale) kept separate from **algorithm settings** (`robot.yaml`: crop, lookahead, PID) |
-| **`src/pacer/`** | Green | Core robot software | Camera capture, shared preprocessing, OpenCV & ONNX lane detectors, Pure Pursuit steering, RPM speed control, safety watchdog, phone UI, and PC video replay |
-| **`ml/`** | Blue | RTX 3070 training pipeline | Frame extraction, labeling helpers, PyTorch training, ML-vs-OpenCV benchmarks, and ONNX export |
+| **`src/pacer/`** | Green | Core robot software | Camera capture, shared preprocessing, ONNX ML lane detector, Pure Pursuit steering, RPM speed control, safety watchdog, phone UI, and PC video replay |
+| **`ml/`** | Blue | RTX 3070 training pipeline | Frame extraction, labeling helpers, PyTorch training, model evaluation, and ONNX export |
 | **`pi/` + `scripts/` + `tests/`** | Pink | Setup, bench bring-up & safety checks | Pi 5 Wi-Fi hotspot/auto-start/camera rules, bench calibration tools, Windows↔Pi sync scripts, and hardware-free unit tests |
 | **`data/`** | Gray *(ignored)* | Track video & datasets | Dated track recordings, extracted frames (grouped by session), labels, and train/val/test splits |
 | **`models/`** | Gray *(ignored)* | Trained AI weights | RTX 3070 `.pt` checkpoints and Pi-ready `.onnx` + `metadata.json` deployment bundles |
@@ -136,8 +136,8 @@ flowchart TD
 ## 7. Build Roadmap & Milestones
 - [ ] **Phase 1 — Hardware BOM & Repo/Doc Setup:** Finalize mechanical + electronics BOM and initialize Git repository (`.gitignore`, public `README.md`).
 - [ ] **Phase 2 — Mechanical Integration & Manual RC Bring-Up:** CAD/3D-print top deck, camera mount, and enclosures; wire power, Pi 5 PWM/RPM GPIO, and RC override mux; verify fail-safe takeover on a track.
-- [ ] **Phase 3 — Track Data Collection & OpenCV Baseline:** Record multi-condition track footage, implement Pure Pursuit steering, and build a classical OpenCV lane-following baseline.
-- [ ] **Phase 4 — Custom ML Lane Model:** Run the RTX 3070 active-learning pipeline, export to ONNX/NCNN at 60 FPS on Pi 5 CPU, and benchmark accuracy/stability against OpenCV.
+- [ ] **Phase 3 — Track Data Collection & Replay Pipeline:** Record multi-condition track footage, build the PC video-replay overlay tool, and implement Pure Pursuit steering.
+- [ ] **Phase 4 — Custom ML Lane Model:** Run the RTX 3070 active-learning pipeline, export to ONNX/NCNN at 60 FPS on Pi 5 CPU, and validate lane-tracking accuracy and stability on PC replays and live track runs.
 - [ ] **Phase 5 — Closed-Loop Pacing & Lap Accuracy:** Integrate closed-loop motor RPM speed control and validate 400 m–3,200 m split accuracy with a runner.
 - [ ] **Phase 6 — Post-POC Extensions (v2+):** Add forward obstacle safety braking, selectable line-offset riding, multi-lane pacing, optional **XIAO ESP32-S3 + Wio-SX1262** USB LoRa long-range phone bridge, and optional rear runner tracking.
 
