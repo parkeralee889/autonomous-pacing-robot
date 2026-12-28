@@ -25,7 +25,7 @@ The Fiesta ST Rally battery tray measures **165 × 50 × 23 or 26 mm** (foam spa
 
 ## 3. Optional radio, tools and later upgrades
 
-*(Stock Fiesta ST Rally oil-filled Ultra Shocks + included preload spacer clips handle the ~500 g v1 autonomy payload out of the box — no aftermarket springs or shock oil needed.)*
+*(Stock Fiesta ST Rally oil-filled Ultra Shocks + included preload spacer clips handle the ~400 g electronics / ~750–800 g full printed upper-deck payload incl. the ~240 g USB battery pack out of the box — no aftermarket springs or shock oil needed.)*
 
 | Part | Direct product page | Buy | Line cost | Notes |
 | :--- | :--- | :--- | ---: | :--- |

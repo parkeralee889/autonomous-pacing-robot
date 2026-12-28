@@ -7,10 +7,10 @@
 | Subsystem | Estimate | Included |
 | :--- | ---: | :--- |
 | Mechanical and power | ~$406.93 | Ford Fiesta ST Rally BL-2s (`74154-4`), Ovonic 7200 mAh hard-case two-pack (est. $65, w/ XT60→TRX adapters), RPM sensor and brass heat-set inserts (using existing SkyRC e3 charger, LiPo bag and XT60 connectors) |
-| Electronics and compute | $329.83 | All 10 lines in section 1, including receiver, cables and M2 × 6.6 mm camera dampers |
-| **Combined v1** | **~$736.76** | The $55–75 Ovonic two-pack estimate puts the total at $726.76–746.76, above the $700 target throughout. The $49.99 Prime price recorded December 19, 2026 would bring it to $721.75. Assumes an existing 4-in-1 TX16S, SkyRC e3 charger, LiPo bag and XT60 plug. Excludes tools, optional upgrades and other fabrication supplies. |
+| Electronics and compute | $299.84 | All 10 lines in section 1, including receiver, cables, M2 × 6.6 mm camera dampers, and existing user-owned USB battery pack ($0.00) |
+| **Combined v1** | **~$706.77** | The $55–75 Ovonic two-pack estimate puts the total at $696.77–716.77 ($6.77 above the $700 target at the $65 midpoint, dipping $3.23 under $700 at the low end). The $49.99 Prime price recorded December 19, 2026 would bring it to $691.76 ($8.24 under target). Assumes an existing 4-in-1 TX16S, SkyRC e3 charger, LiPo bag, XT60 plug, and USB battery pack. Excludes tools, optional upgrades and other fabrication supplies. |
 
-**CSI camera fallback option.** The core estimate uses the in-stock ELP AR0234 110° USB camera ($79.99 on Amazon). Switching to the complete Raspberry Pi IMX296 CSI camera setup in section 2 ($100.70, +$20.71) brings the combined total to **~$757.47** at the $65 Ovonic estimate (ranging $747.47–767.47 with $55–75 two-pack pricing).
+**CSI camera fallback option.** The core estimate uses the in-stock ELP AR0234 110° USB camera ($79.99 on Amazon). Switching to the complete Raspberry Pi IMX296 CSI camera setup in section 2 ($100.70, +$20.71) brings the combined total to **~$727.48** at the $65 Ovonic estimate (ranging $717.48–737.48 with $55–75 two-pack pricing).
 
 ## 1. Core electronics and compute
 
@@ -22,12 +22,12 @@
 | **ELP AR0234 110° color global-shutter USB camera** | [Amazon · B0C3C5P44Y](https://www.amazon.com/dp/B0C3C5P44Y) · [ELP Official · USBGS1200P01-H110](https://www.elpcctv.com/elp-1200p-90fps-ar0234-sensor-global-shutter-usb-camera-with-m12-no-distortion-112-degrees-lens-p-733.html) | 1 | $79.99 | Select **110degree No Distortion Lens** (`ELP-USBGS1200P01-H110`, 1/2.6" AR0234, 90 FPS MJPG at 1920 × 1200 / 1080p, 160–190 mA USB 2.0 UVC, 1 m cable, 38 × 38 mm PCB, fixed-focus M12 lens). |
 | **Pololu 4-channel RC servo multiplexer, assembled** | [Pololu · 2806](https://www.pololu.com/product/2806) | 1 | $19.95 | Choose the assembled version with pins. Check the shipping date as Pololu accepts backorders. Test manual takeover and receiver signal loss separately. |
 | **FlySky FS-iA10B PWM receiver** | [Amazon · B0972QDC1B](https://www.amazon.com/dp/B0972QDC1B) | 1 | $22.99 | Ten channels, AFHDS 2A, dual 150 mm antennas. Assumes a **4-in-1 MULTI** TX16S. For ELRS or smaller 4-in-1 receivers, see the [mechanical BOM](./car_mechanical_bom.md). Mount on the 3D-printed top deck (wider than the stock Traxxas receiver box). |
-| **Anker Zolo 10K power bank** | [Anker · A1688](https://www.anker.com/products/a1688) · [Output specs](https://service.anker.com/product-description/a08J1000000XpdWIAS?recordId=a08J1000000XpdWIAS) · [Amazon · B0CZ9LV3H2](https://www.amazon.com/dp/B0CZ9LV3H2) | 1 | $29.99 | **Substitute** for the PowerCore Slim 10000 PD. Built-in USB-C lead, 5 V / 3 A output ($29.99 Prime via AnkerDirect). See the Pi power limit below. |
+| **User-owned USB battery pack** | Existing hardware (already owned) | 1 owned | $0.00 | Footprint `144.32 × 67.13 mm` (`~240 g`) with ports on the short side (see [CAD reference specs](./cad_reference_models.md)). Verify sustained 5 V / 3 A+ USB-C output and confirm no auto-shutoff under Pi 5 + camera load. See the Pi power limit below. |
 | **BenchCraft 100 mm servo leads** | [Motion RC · BCT5076-022](https://motionrc.com/products/benchcraft-100mm-4-male-to-male-servo-leads-5-pack-bct5076-022) · [Amazon · OliYin B071S8Q195 (20-pk)](https://www.amazon.com/dp/B071S8Q195) | 1 five-pack | $1.99 | Three leads connect steering, throttle and mode from the receiver to the mux. Both ends need sockets for header pins. Motion RC calls these male-to-male. Amazon OliYin 20-pack ($8.98 Prime, identical 3-pin recessed JR sockets on both ends) avoids separate hobby-shop shipping. |
 | **ELEGOO Dupont jumper assortment** | [Quality RC Parts · 120 pieces](https://qualityrcparts.com/product/elegoo-dupont-jumper-wire-set-120-piece-m-f-m-m-f-f-20cm-multicolored-for-arduino-and-breadboard/) · [Amazon · B01EV70C78](https://www.amazon.com/dp/B01EV70C78) | 1 set | $11.99 | 20 cm pin-to-pin, pin-to-socket and socket-to-socket jumpers for prototyping. Official Amazon listing ($6.28 Prime) is cheaper than Quality RC Parts. |
 | **M2 × 6.6 mm silicone FPV vibration dampers (24-pack)** | [Amazon · B0G4M881V9](https://www.amazon.com/dp/B0G4M881V9) · [GetFPV · 4-pack ($3.99)](https://www.getfpv.com/m2-flight-controller-vibration-dampeners-4-pack.html) | 1 24-pack | $6.99 | M2 (2 mm bore) × 6.6 mm height silicone anti-vibration balls for soft-mounting the 38 × 38 mm ELP camera on the 3D-printed A-frame mast. |
 
-**Pi power limit.** [Raspberry Pi’s power guidance](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) specifies a shared **600 mA** downstream USB budget by default with a 3 A supply. The Pi 5 supports 1.6 A downstream with a suitable 5 V / 5 A supply. Test the camera under load (and verify Pi 5 3.3 V PWM logic levels into the Pololu #2806 mux on the bench) before relying on the power bank.
+**Pi power limit.** [Raspberry Pi’s power guidance](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) specifies a shared **600 mA** downstream USB budget by default with a 3 A supply. The Pi 5 supports 1.6 A downstream with a suitable 5 V / 5 A supply. Test the camera under load (and verify Pi 5 3.3 V PWM logic levels into the Pololu #2806 mux on the bench) before relying on the USB battery pack.
 
 ## 2. Alternatives and replacement parts
 
@@ -39,7 +39,6 @@ These replace core lines. For the CSI camera, buy all three camera items togethe
 | **6 mm wide-angle CS lens** | [PiShop · 877-1](https://www.pishop.us/product/6mm-wide-angle-lens-for-raspberry-pi-hq-camera-cs/) | $34.00 | CS-mount lens for the Raspberry Pi camera. |
 | **200 mm camera cable** | [PiShop · Standard to Mini V2](https://www.pishop.us/product/raspberry-pi-camera-cable-standard-mini-200mm-v2/) | $2.95 | 15-pin camera end to 22-pin Pi 5 end. Complete CSI camera setup **$100.70**. |
 | **Raspberry Pi 5, 4 GB** | [CanaKit · PI5-4GB](https://www.canakit.com/raspberry-pi-5-4gb.html?cid=USD) | $110.00 | Listed at $5 less than the purchased 8 GB board. |
-| **Original Anker PowerCore Slim 10000 PD** | [B&H · A1231011](https://www.bhphotovideo.com/c/product/1567075-REG/anker_a1231011_powercore_slim_10000mah_portable.html/overview) | Unavailable | Model reference only. B&H lists this version as no longer available. The core total uses the Zolo. |
 | **Single-battery Pi power option** | [Pololu D24V50F5 · 2851](https://www.pololu.com/product/2851) · [Gens ace XT60 splitter · GEAX6M2X6F](https://www.genstattu.com/gens-ace-xt60-male-to-2x-xt60-female-adapter-awg-14-150mm/) | $32.95 + $3.99 | For an XT60 pack. Requires additional wiring and a suitable Pi power connection. The bare regulator does not negotiate USB-C power. Verify dropout and temperature at the intended load. |
 | **Alternative servo leads, 150 mm** | [Pololu · 779](https://www.pololu.com/product/779) | $3.66 each | Pololu calls the socket-to-socket leads female-to-female. Three separate leads cost $10.98. |
 
@@ -77,7 +76,7 @@ flowchart TD
     end
 
     subgraph Autonomy["Autonomy Compute & Sensors (v1 — Pi 5 Direct)"]
-        BANK["Anker Zolo A1688 Power Bank"]
+        BANK["User-Owned USB Battery Pack"]
         PI["Raspberry Pi 5 (8 GB + Active Cooler)"]
         CAM["ELP AR0234 110° RGB Global-Shutter Camera"]
         RPM["Hobbywing RPM Sensor (86060041)"]
