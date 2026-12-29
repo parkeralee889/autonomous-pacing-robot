@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from collections.abc import Sequence
@@ -172,13 +173,19 @@ class SysfsPWMOutput:
 
         for ch in self._channels:
             channel_dir = chip_dir / f"pwm{ch}"
+            control_files = (
+                channel_dir / "period",
+                channel_dir / "duty_cycle",
+                channel_dir / "enable",
+            )
             if not channel_dir.exists():
                 (chip_dir / "export").write_text(f"{ch}\n", encoding="utf-8")
-                deadline = time.monotonic() + 0.25
-                while not (channel_dir / "period").exists():
+                deadline = time.monotonic() + 1.0
+                while not all(f.exists() and os.access(f, os.W_OK) for f in control_files):
                     if time.monotonic() >= deadline:
                         raise TimeoutError(
-                            f"Timed out waiting for sysfs PWM channel {channel_dir} to appear."
+                            f"Timed out waiting for sysfs PWM channel {channel_dir} "
+                            "to become writable (udev gpio permissions)."
                         )
                     time.sleep(0.01)
 
