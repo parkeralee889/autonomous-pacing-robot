@@ -57,7 +57,7 @@ See [Raspberry Pi software plan](./raspberry_pi.md) for the software architectur
 - [x] Hardware PWM overlay enabled on `GPIO12` / `GPIO13`
 - [x] Confirm `pwmchip0` vs `pwmchip1` mapping and `export` permissions (`pwmchip0` = `1f00098000.pwm`, `root:gpio` writable)
 - [x] No-wiring `LgpioRPMSensor` driver smoke test (`scripts/bench_rpm.py --duration 2` passed on GPIO 17)
-- [ ] No-wiring `SysfsPWMOutput` driver smoke test (`scripts/bench_pwm.py --mode neutral --duration 2` — hit udev export permission race on first cold export; fixed in `src/pacer/hw/pwm.py`, pull & re-verify)
+- [x] No-wiring `SysfsPWMOutput` driver smoke test (`scripts/bench_pwm.py --mode neutral --duration 2` passed on `pwmchip0`, non-root)
 - [ ] ELP AR0234 USB camera FPS benchmark (`scripts/bench_camera_fps.py`)
 - [ ] Power-off multimeter continuity & rail isolation check (Pi `5V` vs Pololu `VM`, `VS` open, common `GND`)
 - [ ] Pololu #2806 3.3 V PWM bench check (`scripts/bench_pwm.py`, steering sweep + TX16S `CH5` override + failsafe, wheels off ground)
