@@ -2,8 +2,6 @@
 
 For v1, the runner will set a pace on a web page hosted by the Pi 5 over its own Wi-Fi hotspot. The Pi will steer the car to straddle a single painted lane stripe (default: the Lane 1/2 divider stripe) and adjust the throttle to hold that pace.
 
-**Current status** — Raspberry Pi OS Desktop, SSH, and the system Python libraries are working. The USB camera passed its first test. We still need to clone the project onto the Pi and create its Python virtual environment (`.venv`).
-
 ## How the car will drive
 
 The Python program in `src/pacer/` will make two decisions as the car moves.
