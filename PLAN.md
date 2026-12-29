@@ -34,11 +34,11 @@
 
 ## 4. Machine Learning & Vision Methodology
 - **Phased ML Roadmap:**
-  - **v1 (Core POC):** Modular **Vision Lane-Perception CNN + Pure Pursuit Geometric Steering** (`RGB Frame -> Driving Path (TBD) -> Pure Pursuit -> Servo Angle`).
+  - **v1 (Core POC):** Modular **Vision Lane-Perception CNN + Pure Pursuit Geometric Steering** (`RGB Frame -> Single-Stripe Row-Anchor Points -> Curve Fit -> Pure Pursuit -> Servo Angle`).
   - **v2 (Post-POC Safety):** Lightweight obstacle/person/hurdle detection (`YOLOv8n` / `YOLO11n`) on the forward camera for automatic safety braking.
   - **v3 (Stretch Goal):** Rear-facing camera runner tracking and automated split analytics ("Smart Rabbit").
 - **Why Modular Vision + Pure Pursuit:** Avoids sim-to-real oscillation at 15 mph and human RC thumb jitter from end-to-end behavioral cloning, scales cleanly across 4–18+ mph via speed-adjusted lookahead without retraining, enables visual line-overlay debugging, and natively supports future line-offset riding.
-- **Model & Capture Specs:** Compact CNN (~1M–5M parameters, e.g., MobileNetV3-Small keypoint/row-anchor net) taking **RGB** input cropped (~top 35% sky/bleachers removed) and downscaled to **`320x180`**, targeting **60 FPS live** on the Pi 5 CPU.
+- **Model & Capture Specs:** Compact **point-prediction (row-anchor)** CNN (~1M–5M parameters, e.g., MobileNetV3-Small) taking **RGB** input cropped (~top 35% sky/bleachers removed) and downscaled to **`320x180`**, predicting horizontal column bins + visibility for a single target stripe across fixed image rows, targeting **60 FPS live** on the Pi 5 CPU.
 - **Dataset & Active Learning Pipeline (RTX 3070):**
   - Collect video at **2–4 mph** (plus ~10–20% at 10–15 mph for real suspension vibration) while intentionally weaving gently to capture off-center recovery angles; sample training frames at **~2–3 FPS** to avoid near-duplicate frames.
   - Bootstrap via **Active Learning**: manually label ~100–150 starter frames (CVAT / Roboflow) -> train v0 on the RTX 3070 -> auto-label ~1,000+ frames using v0 or **SAM 2** -> manually fix only the tricky shadow/glare frames.
@@ -47,8 +47,8 @@
 ---
 
 ## 5. Pacing & Lane Following (v1)
-- **Driving Path (TBD):** The robot will follow track markings using its forward camera. The choice of driving path is still open.
-- **Pacing (v1):** Hold the programmed target pace using closed-loop **Hobbywing motor RPM** speed feedback calibrated over a known distance. Any pace adjustments for the chosen driving path are TBD.
+- **Driving Path (v1):** Drive centered directly over a single white lane line.
+- **Pacing (v1):** Hold a single constant ground speed matching the exact pace entered on the phone—no lane-length scaling and no curve speed adjustments in v1. The Pi estimates actual speed from the **Hobbywing motor RPM** sensor using the car's gear ratio and tire diameter (optional future optimization: fine-tune the RPM-to-speed conversion over a known track distance for tighter split accuracy) and adjusts throttle to stay on target.
 
 ---
 
