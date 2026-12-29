@@ -1,4 +1,6 @@
+# [FOR PI + PC TESTING]
 # Physical measurements and hardware trims for the pacing robot.
+# Used by the Pi 5 on the car and also loaded during PC replay/testing.
 # Edit these values when you re-center the servo, swap tires/gearing,
 # or measure exact camera height and pitch on the assembled car.
 # Source specs: docs/car_mechanical_bom.md and docs/cad_reference_models.md.
@@ -47,3 +49,21 @@ throttle:
   pwm_brake_us: 1400
   # Flip true if a positive throttle command drives in reverse.
   invert: false
+
+pins:
+  # Raspberry Pi 5 hardware PWM chip ("auto" detects the RP1 4-channel pwmchip,
+  # or set an integer chip index like 0 or 2).
+  # Enable GPIO 12 & 13 in /boot/firmware/config.txt with:
+  #   dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
+  pwm_chip: "auto"
+  # Standard RC servo/ESC pulse frequency (50 Hz = 20 ms period).
+  pwm_frequency_hz: 50
+  # RP1 PWM channel 0 = GPIO 12 (Pin 32), channel 1 = GPIO 13 (Pin 33).
+  steering_pwm_channel: 0
+  throttle_pwm_channel: 1
+  # Hobbywing 86060041 3.3 V pulse input pin (BCM numbering: GPIO 17 = Pin 11).
+  rpm_gpio_pin: 17
+  # Kernel glitch filter in microseconds (100 us rejects noise while passing 20+ mph pulses).
+  rpm_debounce_us: 100
+  # Seconds without a motor pulse before speed resets to 0.0 m/s.
+  rpm_zero_timeout_s: 0.25

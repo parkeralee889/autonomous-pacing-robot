@@ -1,3 +1,4 @@
+# [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
 """Tests for shared image preprocessing and coordinate mapping."""
 
 from __future__ import annotations

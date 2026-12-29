@@ -1,4 +1,6 @@
+# [FOR PI + PC TESTING]
 # Software settings and algorithm tuning parameters.
+# Used by the Pi 5 on the car and also loaded during PC replay/testing.
 # Kept separate from config/calibration.yaml so you can tune crop, recording,
 # or control gains without overwriting your physical servo/ESC trims.
 
@@ -59,5 +61,3 @@ control:
   speed_kp: 0.08
   speed_ki: 0.02
   speed_kd: 0.0
-  # Seconds without a fresh control update before watchdog forces neutral throttle.
-  loop_watchdog_timeout_s: 0.25

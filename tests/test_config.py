@@ -1,3 +1,4 @@
+# [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
 """Tests for YAML configuration loading and validation."""
 
 from __future__ import annotations
@@ -25,6 +26,11 @@ def test_load_default_configs() -> None:
     assert app_cfg.calibration.camera.pitch_down_deg == pytest.approx(12.0)
     assert app_cfg.calibration.steering.pwm_center_us == 1500
     assert app_cfg.calibration.throttle.pwm_neutral_us == 1500
+    assert app_cfg.calibration.pins.pwm_chip == "auto"
+    assert app_cfg.calibration.pins.pwm_frequency_hz == 50
+    assert app_cfg.calibration.pins.steering_pwm_channel == 0
+    assert app_cfg.calibration.pins.throttle_pwm_channel == 1
+    assert app_cfg.calibration.pins.rpm_gpio_pin == 17
 
     assert app_cfg.robot.camera.fourcc == "MJPG"
     assert app_cfg.robot.camera.target_fps == 90
@@ -96,3 +102,13 @@ def test_invalid_loop_fps_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="loop_fps"):
         load_robot_config(bad_path)
+
+
+def test_duplicate_pwm_channels_raise(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["pins"]["throttle_pwm_channel"] = raw["pins"]["steering_pwm_channel"]
+    bad_path = tmp_path / "bad_cal.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must be different"):
+        load_calibration_config(bad_path)

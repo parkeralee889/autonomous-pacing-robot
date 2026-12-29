@@ -1,3 +1,5 @@
+# [FOR PI] Records real track laps (video + frames.csv + session.json) on the Raspberry Pi 5.
+# Passing --synthetic switches the camera to SyntheticTrackCamera [FOR PC TESTING].
 """Session recorder saving raw video, per-frame telemetry CSV, and JSON metadata."""
 
 from __future__ import annotations
@@ -278,12 +280,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     app_cfg = load_config(args.config, args.calibration)
     if args.synthetic:
+        # [FOR PC TESTING] Fake camera mode for testing on Windows without a USB camera.
         source: FrameSource = SyntheticTrackCamera(
             width=app_cfg.robot.camera.capture_width,
             height=app_cfg.robot.camera.capture_height,
             fps=float(app_cfg.robot.recorder.record_fps),
         )
     else:
+        # [FOR PI] Real USB camera path (wrapped in LatestFrameCamera when enabled in robot.yaml).
         usb_cam = USBCamera(app_cfg.robot.camera)
         source = (
             LatestFrameCamera(usb_cam)

@@ -1,3 +1,4 @@
+# [FOR PC TESTING] Windows PC replay and overlay inspection tool — never runs while driving the car.
 """PC video replay and diagnostic overlay tool for recorded track sessions."""
 
 from __future__ import annotations

@@ -1,3 +1,7 @@
+# Camera sources overview:
+#   - [FOR PI + PC TESTING]: FramePacket, FrameSource
+#   - [FOR PI]:              USBCamera, LatestFrameCamera
+#   - [FOR PC TESTING]:      VideoFileSource, SyntheticTrackCamera
 """Camera capture abstractions, video file replay source, and synthetic track camera."""
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ def _utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
+# [FOR PI + PC TESTING] Shared frame container holding one image + timestamps.
 @dataclass(frozen=True)
 class FramePacket:
     """Single camera frame bundled with timing metadata."""
@@ -32,6 +37,7 @@ class FramePacket:
     wall_time_iso: str
 
 
+# [FOR PI + PC TESTING] Shared interface so live Pi camera, video files, and fake camera plug in the same way.
 @runtime_checkable
 class FrameSource(Protocol):
     """Common interface implemented by live cameras, video files, and synthetic sources."""
@@ -53,6 +59,7 @@ class FrameSource(Protocol):
     def __exit__(self, exc_type: object, exc: object, tb: object) -> None: ...
 
 
+# [FOR PI] Reads live video from the real ELP global-shutter USB camera on the car (or a webcam).
 class USBCamera:
     """Live USB UVC camera capture backed by OpenCV (ELP AR0234 on Pi 5 or webcam on PC)."""
 
@@ -136,6 +143,7 @@ class USBCamera:
         self.close()
 
 
+# [FOR PC TESTING] Plays back recorded track video files on your PC for replay and testing.
 class VideoFileSource:
     """Sequential or seekable reader for recorded track videos (with optional frames.csv)."""
 
@@ -257,6 +265,7 @@ class VideoFileSource:
         self.close()
 
 
+# [FOR PC TESTING] Fake track video generator so you can test recording/replay without hardware.
 class SyntheticTrackCamera:
     """Hardware-free fake camera that draws a curving 400 m track lane stripe."""
 
@@ -364,6 +373,8 @@ class SyntheticTrackCamera:
         self.close()
 
 
+# [FOR PI] Background reader thread that drains the 90 FPS camera and keeps only the newest frame
+# so the 60 FPS AI loop never lags behind on old queued images.
 class LatestFrameCamera:
     """Background-thread wrapper that drains a fast camera and keeps only the newest frame."""
 

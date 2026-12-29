@@ -1,3 +1,4 @@
+# [FOR PI + PC TESTING] Loads and validates robot.yaml + calibration.yaml on both Pi 5 and PC.
 """Typed YAML configuration loading and validation."""
 
 from __future__ import annotations
@@ -118,11 +119,61 @@ class ThrottleCalibration:
 
 
 @dataclass(frozen=True)
+class PinsCalibration:
+    pwm_chip: int | str
+    pwm_frequency_hz: int
+    steering_pwm_channel: int
+    throttle_pwm_channel: int
+    rpm_gpio_pin: int
+    rpm_debounce_us: int
+    rpm_zero_timeout_s: float
+
+    def __post_init__(self) -> None:
+        if isinstance(self.pwm_chip, bool):
+            raise ValueError(
+                f"pins.pwm_chip must be 'auto' or a non-negative integer, got {self.pwm_chip!r}."
+            )
+        if isinstance(self.pwm_chip, int):
+            if self.pwm_chip < 0:
+                raise ValueError(f"pins.pwm_chip must be >= 0, got {self.pwm_chip}.")
+        elif self.pwm_chip != "auto":
+            raise ValueError(
+                f"pins.pwm_chip must be 'auto' or a non-negative integer, got {self.pwm_chip!r}."
+            )
+        if self.pwm_frequency_hz <= 0:
+            raise ValueError(
+                f"pins.pwm_frequency_hz must be > 0, got {self.pwm_frequency_hz}."
+            )
+        if self.steering_pwm_channel < 0:
+            raise ValueError(
+                f"pins.steering_pwm_channel must be >= 0, got {self.steering_pwm_channel}."
+            )
+        if self.throttle_pwm_channel < 0:
+            raise ValueError(
+                f"pins.throttle_pwm_channel must be >= 0, got {self.throttle_pwm_channel}."
+            )
+        if self.steering_pwm_channel == self.throttle_pwm_channel:
+            raise ValueError(
+                "pins.steering_pwm_channel and pins.throttle_pwm_channel must be different, "
+                f"both got {self.steering_pwm_channel}."
+            )
+        if self.rpm_gpio_pin < 0:
+            raise ValueError(f"pins.rpm_gpio_pin must be >= 0, got {self.rpm_gpio_pin}.")
+        if self.rpm_debounce_us < 0:
+            raise ValueError(f"pins.rpm_debounce_us must be >= 0, got {self.rpm_debounce_us}.")
+        if self.rpm_zero_timeout_s <= 0:
+            raise ValueError(
+                f"pins.rpm_zero_timeout_s must be > 0, got {self.rpm_zero_timeout_s}."
+            )
+
+
+@dataclass(frozen=True)
 class CalibrationConfig:
     vehicle: VehicleCalibration
     camera: CameraCalibration
     steering: SteeringCalibration
     throttle: ThrottleCalibration
+    pins: PinsCalibration
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -234,7 +285,6 @@ class ControlConfig:
     speed_kp: float
     speed_ki: float
     speed_kd: float
-    loop_watchdog_timeout_s: float
 
     def __post_init__(self) -> None:
         if self.loop_fps <= 0:
@@ -245,11 +295,6 @@ class ControlConfig:
             raise ValueError(
                 "control.lookahead_max_m must be >= lookahead_min_m, "
                 f"got min={self.lookahead_min_m}, max={self.lookahead_max_m}."
-            )
-        if self.loop_watchdog_timeout_s <= 0:
-            raise ValueError(
-                "control.loop_watchdog_timeout_s must be > 0, "
-                f"got {self.loop_watchdog_timeout_s}."
             )
 
 
@@ -280,7 +325,7 @@ class AppConfig:
 def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) -> CalibrationConfig:
     """Load and validate physical vehicle/hardware calibration from YAML."""
     data = _load_yaml_mapping(Path(path))
-    _require_keys(data, ("vehicle", "camera", "steering", "throttle"), "calibration")
+    _require_keys(data, ("vehicle", "camera", "steering", "throttle", "pins"), "calibration")
 
     v = _require_mapping(data["vehicle"], "calibration.vehicle")
     _require_keys(
@@ -323,6 +368,28 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
         "calibration.throttle",
     )
 
+    p = _require_mapping(data["pins"], "calibration.pins")
+    _require_keys(
+        p,
+        (
+            "pwm_chip",
+            "pwm_frequency_hz",
+            "steering_pwm_channel",
+            "throttle_pwm_channel",
+            "rpm_gpio_pin",
+            "rpm_debounce_us",
+            "rpm_zero_timeout_s",
+        ),
+        "calibration.pins",
+    )
+    raw_chip = p["pwm_chip"]
+    if isinstance(raw_chip, bool):
+        pwm_chip: int | str = raw_chip
+    elif isinstance(raw_chip, int):
+        pwm_chip = raw_chip
+    else:
+        pwm_chip = str(raw_chip).lower()
+
     return CalibrationConfig(
         vehicle=VehicleCalibration(
             model=str(v["model"]),
@@ -352,6 +419,15 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
             pwm_max_forward_us=int(t["pwm_max_forward_us"]),
             pwm_brake_us=int(t["pwm_brake_us"]),
             invert=bool(t["invert"]),
+        ),
+        pins=PinsCalibration(
+            pwm_chip=pwm_chip,
+            pwm_frequency_hz=int(p["pwm_frequency_hz"]),
+            steering_pwm_channel=int(p["steering_pwm_channel"]),
+            throttle_pwm_channel=int(p["throttle_pwm_channel"]),
+            rpm_gpio_pin=int(p["rpm_gpio_pin"]),
+            rpm_debounce_us=int(p["rpm_debounce_us"]),
+            rpm_zero_timeout_s=float(p["rpm_zero_timeout_s"]),
         ),
     )
 
@@ -410,7 +486,6 @@ def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConf
             "speed_kp",
             "speed_ki",
             "speed_kd",
-            "loop_watchdog_timeout_s",
         ),
         "robot.control",
     )
@@ -454,7 +529,6 @@ def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConf
             speed_kp=float(ctrl["speed_kp"]),
             speed_ki=float(ctrl["speed_ki"]),
             speed_kd=float(ctrl["speed_kd"]),
-            loop_watchdog_timeout_s=float(ctrl["loop_watchdog_timeout_s"]),
         ),
     )
 

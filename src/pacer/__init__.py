@@ -1,3 +1,4 @@
+# [FOR PI + PC TESTING] Package root — exposes config loaders used on both Pi 5 and PC.
 """Core software package for the autonomous track pacing robot."""
 
 from pacer.config import (

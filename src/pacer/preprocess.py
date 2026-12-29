@@ -1,3 +1,5 @@
+# [FOR PI + PC TESTING] Shared crop/resize contract used identically on Pi 5 live driving,
+# Windows PC replay viewer, and future RTX 3070 ML training.
 """Shared image preprocessing contract for Pi 5 runtime, PC replay, and ML training."""
 
 from __future__ import annotations

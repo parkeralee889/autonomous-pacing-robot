@@ -1,3 +1,4 @@
+# [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
 """Tests for LatestFrameCamera background draining and stale-frame dropping."""
 
 from __future__ import annotations

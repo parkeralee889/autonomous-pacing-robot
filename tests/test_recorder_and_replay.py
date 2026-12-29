@@ -1,3 +1,4 @@
+# [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
 """End-to-end headless tests for synthetic camera, recorder, and replay overlays."""
 
 from __future__ import annotations
