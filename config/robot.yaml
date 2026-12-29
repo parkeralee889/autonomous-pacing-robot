@@ -1,0 +1,63 @@
+# Software settings and algorithm tuning parameters.
+# Kept separate from config/calibration.yaml so you can tune crop, recording,
+# or control gains without overwriting your physical servo/ESC trims.
+
+camera:
+  # Camera index (0 = first webcam/USB camera) or device path (e.g. "/dev/video0").
+  device: 0
+  # Four-character compression codec requested from the USB camera.
+  fourcc: "MJPG"
+  # Raw capture resolution requested from the ELP AR0234 camera.
+  capture_width: 1280
+  capture_height: 720
+  # Target camera frame rate (ELP AR0234 captures at 90 FPS, ~11 ms/frame)
+  # so the 60 FPS AI loop always has a fresher frame ready.
+  target_fps: 90
+  # Keep driver buffer small so frames stay fresh instead of lagging behind.
+  buffer_size: 1
+  # Run a background thread that continuously drains frames from the camera
+  # and keeps only the newest one so unread frames never pile up in a queue.
+  use_latest_frame_thread: true
+
+preprocess:
+  # Fraction of the image cropped off the top (removes sky and bleachers).
+  crop_top_fraction: 0.35
+  # Fraction of the image cropped off the bottom (0.0 keeps the near bumper view).
+  crop_bottom_fraction: 0.0
+  # Model input size fed to the lane-perception CNN.
+  output_width: 320
+  output_height: 180
+  # Color channel order expected by the model ("RGB" or "BGR").
+  color_format: "RGB"
+
+perception:
+  # Default v1 stripe to straddle (single painted lane line).
+  target_stripe: "lane_1_2_divider"
+  # Number of horizontal rows where the CNN predicts the stripe's X position.
+  num_row_anchors: 18
+  # Predictions below this confidence score are dropped before curve fitting.
+  min_confidence: 0.5
+
+recorder:
+  # Where timestamped recording sessions are saved (gitignored).
+  output_dir: "data/sessions"
+  # Container format and codec used to save raw full-resolution video.
+  video_format: "avi"
+  video_codec: "MJPG"
+  # Recording frame rate (30 FPS keeps files manageable for data collection;
+  # live recording still drains the 90 FPS camera via the latest-frame thread).
+  record_fps: 30
+
+control:
+  # Target rate for the live Pi 5 AI inference + steering + pace control loop.
+  loop_fps: 60
+  # Pure Pursuit lookahead distance bounds (meters) and speed scaling factor.
+  lookahead_min_m: 1.0
+  lookahead_max_m: 3.5
+  lookahead_speed_gain: 0.4
+  # Closed-loop speed PID gains (throttle adjustment per m/s of speed error).
+  speed_kp: 0.08
+  speed_ki: 0.02
+  speed_kd: 0.0
+  # Seconds without a fresh control update before watchdog forces neutral throttle.
+  loop_watchdog_timeout_s: 0.25

@@ -1,0 +1,98 @@
+"""Tests for YAML configuration loading and validation."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from pacer.config import (
+    DEFAULT_CALIBRATION_CONFIG_PATH,
+    DEFAULT_ROBOT_CONFIG_PATH,
+    load_calibration_config,
+    load_config,
+    load_robot_config,
+)
+
+
+def test_load_default_configs() -> None:
+    app_cfg = load_config(DEFAULT_ROBOT_CONFIG_PATH, DEFAULT_CALIBRATION_CONFIG_PATH)
+
+    assert app_cfg.calibration.vehicle.wheelbase_m == pytest.approx(0.324)
+    assert app_cfg.calibration.vehicle.tire_diameter_m == pytest.approx(0.108)
+    assert app_cfg.calibration.vehicle.gear_ratio == pytest.approx(19.69)
+    assert app_cfg.calibration.camera.pitch_down_deg == pytest.approx(12.0)
+    assert app_cfg.calibration.steering.pwm_center_us == 1500
+    assert app_cfg.calibration.throttle.pwm_neutral_us == 1500
+
+    assert app_cfg.robot.camera.fourcc == "MJPG"
+    assert app_cfg.robot.camera.target_fps == 90
+    assert app_cfg.robot.camera.use_latest_frame_thread is True
+    assert app_cfg.robot.preprocess.crop_top_fraction == pytest.approx(0.35)
+    assert app_cfg.robot.preprocess.output_width == 320
+    assert app_cfg.robot.preprocess.output_height == 180
+    assert app_cfg.robot.preprocess.color_format == "RGB"
+    assert app_cfg.robot.perception.num_row_anchors == 18
+    assert app_cfg.robot.control.loop_fps == 60
+
+    snapshot = app_cfg.to_dict()
+    assert "robot" in snapshot and "calibration" in snapshot
+
+
+def test_missing_config_file_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        load_robot_config(tmp_path / "does_not_exist.yaml")
+    with pytest.raises(FileNotFoundError):
+        load_calibration_config(tmp_path / "does_not_exist.yaml")
+
+
+def test_invalid_steering_pwm_order_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["steering"]["pwm_center_us"] = 2100
+    bad_path = tmp_path / "bad_cal.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="steering PWM"):
+        load_calibration_config(bad_path)
+
+
+def test_invalid_throttle_pwm_order_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["throttle"]["pwm_min_forward_us"] = 1450
+    bad_path = tmp_path / "bad_cal.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="throttle PWM"):
+        load_calibration_config(bad_path)
+
+
+def test_invalid_crop_fraction_sum_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["preprocess"]["crop_top_fraction"] = 0.6
+    raw["preprocess"]["crop_bottom_fraction"] = 0.4
+    bad_path = tmp_path / "bad_robot.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="sum to < 1.0"):
+        load_robot_config(bad_path)
+
+
+def test_invalid_color_format_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["preprocess"]["color_format"] = "HSV"
+    bad_path = tmp_path / "bad_robot.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="color_format"):
+        load_robot_config(bad_path)
+
+
+def test_invalid_loop_fps_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["control"]["loop_fps"] = 0
+    bad_path = tmp_path / "bad_robot.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="loop_fps"):
+        load_robot_config(bad_path)

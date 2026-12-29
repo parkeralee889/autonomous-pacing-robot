@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pacer"
+version = "0.1.0"
+description = "Autonomous 400 m track pacing robot software (Raspberry Pi 5 runtime and PC replay tools)."
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python>=4.9",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+pi = [
+    "onnxruntime>=1.18",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+ml = [
+    "torch>=2.3",
+    "torchvision>=0.18",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+pacer-record = "pacer.recorder:main"
+pacer-replay = "pacer.replay:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
