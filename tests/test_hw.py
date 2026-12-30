@@ -1,4 +1,9 @@
 # [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
+#
+# Test scope:
+#   Verifies PWM scaling/safety, Linux sysfs file writes, and RPM speed estimation completely
+#   hardware-free by substituting `tmp_path` fake `/sys/class/pwm` directories, `MockPWMOutput`,
+#   `MockRPMSensor`, and deterministic fake clocks.
 """Hardware-free unit tests for PWM drivers and RPM estimator."""
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ from pacer.hw import (
 )
 
 
+# [TEST] Verify asymmetric steering interpolation, clamping, and invert=True reversal.
 def test_steering_to_pwm_us_scaling_clamp_and_invert() -> None:
     cal = SteeringCalibration(
         pwm_min_us=1000,
@@ -55,6 +61,7 @@ def test_steering_to_pwm_us_scaling_clamp_and_invert() -> None:
     assert steering_to_pwm_us(-1.0, inv) == 1920
 
 
+# [TEST] Verify throttle deadband skip, max forward cap, braking, clamping, and inversion.
 def test_throttle_to_pwm_us_deadband_cap_brake_and_invert() -> None:
     cal = ThrottleCalibration(
         pwm_neutral_us=1500,
@@ -83,6 +90,7 @@ def test_throttle_to_pwm_us_deadband_cap_brake_and_invert() -> None:
     assert throttle_to_pwm_us(-1.0, inv) == 1600
 
 
+# [TEST] Simulate /sys/class/pwm in tmp_path to verify 4-ch RP1 detection, ns writes, and disable.
 def test_detect_pwm_chip_and_sysfs_output(tmp_path: Path) -> None:
     chip0 = tmp_path / "pwmchip0"
     chip0.mkdir()
@@ -123,6 +131,7 @@ def test_detect_pwm_chip_and_sysfs_output(tmp_path: Path) -> None:
     assert (chip2 / "pwm1" / "enable").read_text(encoding="utf-8").strip() == "0"
 
 
+# [TEST] Confirm ActuatorController scales commands, clamps raw PWM, and auto-neutrals on exit.
 def test_actuator_controller_and_mock_pwm() -> None:
     cal = load_calibration_config(DEFAULT_CALIBRATION_CONFIG_PATH)
     mock = MockPWMOutput()
@@ -146,6 +155,7 @@ def test_actuator_controller_and_mock_pwm() -> None:
     assert mock.last_pulse_us[cal.pins.throttle_pwm_channel] == cal.throttle.pwm_neutral_us
 
 
+# [TEST] Verify RPM/speed/pace math, single-pulse glitch rejection, coast-down decay, and timeout.
 def test_pulses_per_second_and_estimator() -> None:
     cal = load_calibration_config(DEFAULT_CALIBRATION_CONFIG_PATH)
     vehicle = cal.vehicle
@@ -191,6 +201,7 @@ def test_pulses_per_second_and_estimator() -> None:
     assert est.read(10.50).speed_mps == 0.0
 
 
+# [TEST] Confirm kernel tick timestamps and monotonic wall clock can live on different epochs.
 def test_estimator_uses_hardware_timestamps_across_clock_epochs() -> None:
     cal = load_calibration_config(DEFAULT_CALIBRATION_CONFIG_PATH)
     est = PulseSpeedEstimator(
@@ -208,6 +219,7 @@ def test_estimator_uses_hardware_timestamps_across_clock_epochs() -> None:
     assert est.read(50.50).speed_mps == 0.0
 
 
+# [TEST] Confirm MockRPMSensor steady-speed mode advances pulse count and calculates exact pace.
 def test_mock_rpm_sensor_steady_mode() -> None:
     cal = load_calibration_config(DEFAULT_CALIBRATION_CONFIG_PATH)
     now = [0.0]

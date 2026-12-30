@@ -1,4 +1,8 @@
 # [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
+#
+# Test scope:
+#   Verifies `LatestFrameCamera`'s background reader thread using a deterministic fake
+#   source (`_BurstFrameSource`) so tests stay 100% hardware-free and fast on Windows.
 """Tests for LatestFrameCamera background draining and stale-frame dropping."""
 
 from __future__ import annotations
@@ -12,6 +16,7 @@ import numpy as np
 from pacer.camera import FramePacket, LatestFrameCamera
 
 
+# [HELPER CLASS] Minimal FrameSource emitting tiny blank frames at a controllable cadence.
 class _BurstFrameSource:
     """Deterministic fake camera that emits frames quickly until stopped or exhausted."""
 
@@ -70,6 +75,7 @@ class _BurstFrameSource:
         self.close()
 
 
+# [TEST] Slow consumer skips stale intermediate frames and thread shuts down cleanly on exit.
 def test_latest_frame_camera_drops_stale_frames() -> None:
     # Fast ~500 Hz source feeding a slow consumer (~20 ms per frame)
     inner = _BurstFrameSource(frame_interval_s=0.002, fps=90.0)
@@ -100,6 +106,7 @@ def test_latest_frame_camera_drops_stale_frames() -> None:
     assert cam._thread is None
 
 
+# [TEST] Finite source triggers clean EOF (`None`) once the final frame is drained.
 def test_latest_frame_camera_handles_eof() -> None:
     inner = _BurstFrameSource(max_frames=3, frame_interval_s=0.005, fps=90.0)
     seen: list[int] = []

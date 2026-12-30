@@ -1,4 +1,9 @@
 # [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
+#
+# Test scope:
+#   Verifies the shared preprocessing contract (crop rectangle, resize/color conversion,
+#   NCHW float32 tensor normalization, row-anchor spacing, and reverse coordinate mapping)
+#   using synthetic in-memory NumPy images.
 """Tests for shared image preprocessing and coordinate mapping."""
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from pacer.preprocess import (
 )
 
 
+# [HELPER] Build a standard 35%-top-crop 320x180 PreprocessConfig for tests.
 def _default_preprocess_cfg(color_format: str = "RGB") -> PreprocessConfig:
     return PreprocessConfig(
         crop_top_fraction=0.35,
@@ -26,6 +32,7 @@ def _default_preprocess_cfg(color_format: str = "RGB") -> PreprocessConfig:
     )
 
 
+# [TEST] Confirm crop_top_fraction=0.35 trims the top 252 rows of a 1280x720 frame.
 def test_compute_crop_box_1280x720() -> None:
     cfg = _default_preprocess_cfg()
     box = compute_crop_box(1280, 720, cfg)
@@ -37,6 +44,7 @@ def test_compute_crop_box_1280x720() -> None:
     assert box.height == 468
 
 
+# [TEST] Verify output shape (180, 320, 3), uint8 contiguity, sky removal, and BGR->RGB swap.
 def test_preprocess_frame_shape_dtype_and_bgr_to_rgb() -> None:
     cfg = _default_preprocess_cfg("RGB")
     # Pure BGR red (0, 0, 255) in the ground region; pure BGR blue (255, 0, 0) in sky
@@ -53,6 +61,7 @@ def test_preprocess_frame_shape_dtype_and_bgr_to_rgb() -> None:
     assert tuple(int(c) for c in out[-1, -1]) == (255, 0, 0)
 
 
+# [TEST] Confirm color_format='BGR' leaves channel order untouched.
 def test_preprocess_frame_bgr_keeps_channel_order() -> None:
     cfg = _default_preprocess_cfg("BGR")
     raw = np.full((720, 1280, 3), (10, 20, 200), dtype=np.uint8)
@@ -60,6 +69,7 @@ def test_preprocess_frame_bgr_keeps_channel_order() -> None:
     assert tuple(int(c) for c in out[90, 160]) == (10, 20, 200)
 
 
+# [TEST] Verify HWC uint8 [0..255] converts to NCHW (1, 3, H, W) float32 [0.0..1.0].
 def test_to_model_tensor() -> None:
     img = np.full((180, 320, 3), 255, dtype=np.uint8)
     tensor = to_model_tensor(img)
@@ -71,6 +81,7 @@ def test_to_model_tensor() -> None:
     assert np.allclose(to_model_tensor(zeros), 0.0)
 
 
+# [TEST] Confirm 18 row anchors are strictly increasing and stay inside image height bounds.
 def test_row_anchor_y_positions() -> None:
     anchors = row_anchor_y_positions(180, 18)
     assert anchors.shape == (18,)
@@ -79,6 +90,7 @@ def test_row_anchor_y_positions() -> None:
     assert anchors[-1] <= 179.0
 
 
+# [TEST] Check corners and center map accurately from 320x180 back to raw 1280x720 coords.
 def test_map_preprocessed_to_raw_geometry() -> None:
     cfg = _default_preprocess_cfg()
     box = compute_crop_box(1280, 720, cfg)

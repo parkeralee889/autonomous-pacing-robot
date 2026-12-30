@@ -1,4 +1,14 @@
 # [FOR PI + PC TESTING] Loads and validates robot.yaml + calibration.yaml on both Pi 5 and PC.
+#
+# Design overview:
+#   - Two separate YAML files keep concerns clean:
+#       * `config/robot.yaml`       -> software/algorithm tuning (crop, FPS, PID gains)
+#       * `config/calibration.yaml` -> physical car measurements, servo/ESC trims, and Pi pins
+#     Tuning the algorithm never risks overwriting your bench-calibrated hardware trims.
+#   - Every config section is parsed into a `frozen=True` dataclass so runtime code cannot
+#     accidentally mutate trims or settings mid-run.
+#   - Validation runs eagerly in `__post_init__` ("fail fast") so bad values are rejected at
+#     startup before any PWM signal is sent to the servo or ESC.
 """Typed YAML configuration loading and validation."""
 
 from __future__ import annotations
@@ -13,18 +23,21 @@ DEFAULT_ROBOT_CONFIG_PATH = Path("config/robot.yaml")
 DEFAULT_CALIBRATION_CONFIG_PATH = Path("config/calibration.yaml")
 
 
+# [HELPER] Verify a parsed YAML value is a dictionary/mapping before indexing keys.
 def _require_mapping(data: Any, context: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"Expected a mapping for '{context}', got {type(data).__name__}.")
     return data
 
 
+# [HELPER] Check that every required key exists in a YAML section and report all missing ones.
 def _require_keys(data: dict[str, Any], keys: tuple[str, ...], context: str) -> None:
     missing = [key for key in keys if key not in data]
     if missing:
         raise ValueError(f"Missing required keys in '{context}': {', '.join(missing)}.")
 
 
+# [HELPER] Read a YAML file safely (`safe_load`) and ensure its top level is a mapping.
 def _load_yaml_mapping(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise FileNotFoundError(f"Config file not found: {path}")
@@ -33,6 +46,7 @@ def _load_yaml_mapping(path: Path) -> dict[str, Any]:
     return _require_mapping(raw, str(path))
 
 
+# [CLASS] Physical drivetrain and wheel measurements used to convert motor RPM pulses to speed.
 @dataclass(frozen=True)
 class VehicleCalibration:
     model: str
@@ -60,6 +74,7 @@ class VehicleCalibration:
             )
 
 
+# [CLASS] Camera mounting geometry and optical FOV specs from the assembled car.
 @dataclass(frozen=True)
 class CameraCalibration:
     model: str
@@ -77,6 +92,7 @@ class CameraCalibration:
             raise ValueError(f"camera.vfov_deg must be in (0, 180), got {self.vfov_deg}.")
 
 
+# [CLASS] Steering servo RC pulse limits (microseconds), center trim, and inversion flag.
 @dataclass(frozen=True)
 class SteeringCalibration:
     pwm_min_us: int
@@ -86,6 +102,7 @@ class SteeringCalibration:
     max_steer_deg: float
 
     def __post_init__(self) -> None:
+        # Strict ordering guarantees left < straight < right so scaling math never flips or divides by zero.
         if not (self.pwm_min_us < self.pwm_center_us < self.pwm_max_us):
             raise ValueError(
                 "steering PWM values must satisfy pwm_min_us < pwm_center_us < pwm_max_us, "
@@ -95,6 +112,7 @@ class SteeringCalibration:
             raise ValueError(f"steering.max_steer_deg must be > 0, got {self.max_steer_deg}.")
 
 
+# [CLASS] ESC throttle RC pulse bounds (brake, neutral, deadband floor, and max forward cap).
 @dataclass(frozen=True)
 class ThrottleCalibration:
     pwm_neutral_us: int
@@ -104,6 +122,7 @@ class ThrottleCalibration:
     invert: bool
 
     def __post_init__(self) -> None:
+        # Strict ordering prevents overlapping brake/neutral/forward zones or accidental reverse scaling.
         if not (
             self.pwm_brake_us
             < self.pwm_neutral_us
@@ -118,6 +137,7 @@ class ThrottleCalibration:
             )
 
 
+# [CLASS] Raspberry Pi 5 hardware pin, PWM chip/channel, and RPM interrupt filter settings.
 @dataclass(frozen=True)
 class PinsCalibration:
     pwm_chip: int | str
@@ -129,6 +149,7 @@ class PinsCalibration:
     rpm_zero_timeout_s: float
 
     def __post_init__(self) -> None:
+        # Check bool before int because in Python `bool` is a subclass of `int` (`isinstance(True, int)` is True).
         if isinstance(self.pwm_chip, bool):
             raise ValueError(
                 f"pins.pwm_chip must be 'auto' or a non-negative integer, got {self.pwm_chip!r}."
@@ -152,6 +173,7 @@ class PinsCalibration:
             raise ValueError(
                 f"pins.throttle_pwm_channel must be >= 0, got {self.throttle_pwm_channel}."
             )
+        # Prevent steering and throttle from accidentally fighting over the same RP1 PWM channel.
         if self.steering_pwm_channel == self.throttle_pwm_channel:
             raise ValueError(
                 "pins.steering_pwm_channel and pins.throttle_pwm_channel must be different, "
@@ -167,6 +189,7 @@ class PinsCalibration:
             )
 
 
+# [CLASS] Top-level container grouping all physical settings from config/calibration.yaml.
 @dataclass(frozen=True)
 class CalibrationConfig:
     vehicle: VehicleCalibration
@@ -175,10 +198,12 @@ class CalibrationConfig:
     throttle: ThrottleCalibration
     pins: PinsCalibration
 
+    # Converts nested dataclasses to plain dicts for embedding a snapshot inside session.json.
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
+# [CLASS] USB camera capture settings (resolution, MJPG codec, target FPS, buffering).
 @dataclass(frozen=True)
 class CameraConfig:
     device: int | str
@@ -202,6 +227,7 @@ class CameraConfig:
             raise ValueError(f"camera.buffer_size must be >= 1, got {self.buffer_size}.")
 
 
+# [CLASS] Image crop, resize, and color-order contract shared by Pi, PC replay, and ML training.
 @dataclass(frozen=True)
 class PreprocessConfig:
     crop_top_fraction: float
@@ -235,6 +261,7 @@ class PreprocessConfig:
             )
 
 
+# [CLASS] Settings for the lane-stripe perception CNN (row anchors and confidence cutoff).
 @dataclass(frozen=True)
 class PerceptionConfig:
     target_stripe: str
@@ -254,6 +281,7 @@ class PerceptionConfig:
             )
 
 
+# [CLASS] Session recording output folder, video format/codec, and disk write frame rate.
 @dataclass(frozen=True)
 class RecorderConfig:
     output_dir: str
@@ -276,6 +304,7 @@ class RecorderConfig:
             raise ValueError(f"recorder.record_fps must be > 0, got {self.record_fps}.")
 
 
+# [CLASS] Control loop rate, Pure Pursuit lookahead bounds, and speed PID gains.
 @dataclass(frozen=True)
 class ControlConfig:
     loop_fps: int
@@ -298,6 +327,7 @@ class ControlConfig:
             )
 
 
+# [CLASS] Top-level container grouping all software/tuning settings from config/robot.yaml.
 @dataclass(frozen=True)
 class RobotConfig:
     camera: CameraConfig
@@ -306,15 +336,18 @@ class RobotConfig:
     recorder: RecorderConfig
     control: ControlConfig
 
+    # Plain-dict snapshot saved inside session.json so every recording knows how it was tuned.
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
+# [CLASS] Combined runtime config bundling both RobotConfig and CalibrationConfig together.
 @dataclass(frozen=True)
 class AppConfig:
     robot: RobotConfig
     calibration: CalibrationConfig
 
+    # Serializes both configs together for session.json provenance metadata.
     def to_dict(self) -> dict[str, Any]:
         return {
             "robot": self.robot.to_dict(),
@@ -322,6 +355,7 @@ class AppConfig:
         }
 
 
+# [FUNCTION] Parse, type-convert, and validate config/calibration.yaml into CalibrationConfig.
 def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) -> CalibrationConfig:
     """Load and validate physical vehicle/hardware calibration from YAML."""
     data = _load_yaml_mapping(Path(path))
@@ -382,6 +416,7 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
         ),
         "calibration.pins",
     )
+    # Preserve booleans so PinsCalibration.__post_init__ rejects `true`/`false` instead of casting to 1/0.
     raw_chip = p["pwm_chip"]
     if isinstance(raw_chip, bool):
         pwm_chip: int | str = raw_chip
@@ -432,6 +467,7 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
     )
 
 
+# [FUNCTION] Parse, type-convert, and validate config/robot.yaml into RobotConfig.
 def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConfig:
     """Load and validate robot software settings from YAML."""
     data = _load_yaml_mapping(Path(path))
@@ -490,6 +526,7 @@ def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConf
         "robot.control",
     )
 
+    # Keep integer camera indices (e.g. 0) as int for OpenCV, and Linux device paths as str.
     raw_device = cam["device"]
     device: int | str = raw_device if isinstance(raw_device, int) else str(raw_device)
 
@@ -533,6 +570,7 @@ def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConf
     )
 
 
+# [FUNCTION] Convenience loader returning both software settings and physical calibration.
 def load_config(
     robot_path: str | Path = DEFAULT_ROBOT_CONFIG_PATH,
     calibration_path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH,

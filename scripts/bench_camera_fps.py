@@ -1,5 +1,10 @@
 # [FOR PI] Benchmarks the real ELP camera FPS and preprocessing speed on the Pi 5.
 # Passing --synthetic runs with SyntheticTrackCamera [FOR PC TESTING].
+#
+# Design overview:
+#   Wraps the camera in `LatestFrameCamera` (matching live driving) and paces the consumer loop
+#   at `control.loop_fps` (60 FPS). Uses `time.perf_counter()` to time `preprocess_frame` +
+#   `to_model_tensor` so you can confirm preprocessing stays well inside the ~16.7 ms frame budget.
 """Bench benchmark for camera FPS, LatestFrameCamera draining, and preprocessing latency."""
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from pacer.config import (
 from pacer.preprocess import preprocess_frame, to_model_tensor
 
 
+# [FUNCTION] Define CLI flags for config paths, benchmark duration, and --synthetic mode.
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="bench_camera_fps",
@@ -51,6 +57,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# [FUNCTION] Run the timed capture + preprocess benchmark and print summary latency stats.
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     if args.duration <= 0:
@@ -72,6 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         inner = USBCamera(cam_cfg)
 
+    # Always wrap in LatestFrameCamera so stale-frame drop behavior matches the real runtime.
     camera = LatestFrameCamera(inner)
     preprocess_times_ms: list[float] = []
     processed_count = 0
@@ -96,12 +104,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if packet is None:
                     continue
 
+                # High-resolution monotonic timer for microsecond-accurate preprocessing latency stats.
                 t0 = time.perf_counter()
                 model_img = preprocess_frame(packet.frame_bgr, prep_cfg)
                 _tensor = to_model_tensor(model_img)
                 preprocess_times_ms.append((time.perf_counter() - t0) * 1000.0)
                 processed_count += 1
 
+                # Advance next target tick, clamping to now to avoid burst catch-up after slow frames.
                 next_tick += loop_interval_s
                 next_tick = max(next_tick, time.monotonic())
         except KeyboardInterrupt:

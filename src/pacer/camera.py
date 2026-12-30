@@ -2,6 +2,14 @@
 #   - [FOR PI + PC TESTING]: FramePacket, FrameSource
 #   - [FOR PI]:              USBCamera, LatestFrameCamera
 #   - [FOR PC TESTING]:      VideoFileSource, SyntheticTrackCamera
+#
+# Design overview:
+#   - `FrameSource` is a Python `Protocol` (structural interface). Any class implementing
+#     `open`, `read`, `close`, context-manager methods, and resolution/FPS properties can be
+#     plugged into `SessionRecorder`, benchmarks, or the future live loop without subclassing.
+#   - Because the camera runs faster (90 FPS) than the AI loop (60 FPS) or recorder (30 FPS),
+#     `LatestFrameCamera` continuously drains the driver buffer on a background thread and
+#     keeps only the newest frame — trading skipped stale frames for minimum latency.
 """Camera capture abstractions, video file replay source, and synthetic track camera."""
 
 from __future__ import annotations
@@ -22,10 +30,12 @@ import numpy as np
 from pacer.config import CameraConfig
 
 
+# [HELPER] Format current UTC wall-clock time as an ISO-8601 string with millisecond precision.
 def _utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
+# [CLASS] Immutable container bundling one raw BGR image with sequence and timing metadata.
 # [FOR PI + PC TESTING] Shared frame container holding one image + timestamps.
 @dataclass(frozen=True)
 class FramePacket:
@@ -37,6 +47,7 @@ class FramePacket:
     wall_time_iso: str
 
 
+# [CLASS/PROTOCOL] Structural interface shared by live USB cameras, video files, and mocks.
 # [FOR PI + PC TESTING] Shared interface so live Pi camera, video files, and fake camera plug in the same way.
 @runtime_checkable
 class FrameSource(Protocol):
@@ -59,6 +70,7 @@ class FrameSource(Protocol):
     def __exit__(self, exc_type: object, exc: object, tb: object) -> None: ...
 
 
+# [CLASS] Live UVC camera capture wrapper using OpenCV (ELP AR0234 on Pi 5 or webcam on PC).
 # [FOR PI] Reads live video from the real ELP global-shutter USB camera on the car (or a webcam).
 class USBCamera:
     """Live USB UVC camera capture backed by OpenCV (ELP AR0234 on Pi 5 or webcam on PC)."""
@@ -79,10 +91,12 @@ class USBCamera:
     def actual_fps(self) -> float:
         return self._actual_fps
 
+    # [METHOD] Open the USB device with the best OS-specific backend and apply capture settings.
     def open(self) -> None:
         if self._cap is not None:
             return
 
+        # Pick V4L2 on Linux (Pi 5) and DirectShow on Windows so codec/FPS properties are respected.
         if sys.platform.startswith("linux"):
             backend = cv2.CAP_V4L2
         elif sys.platform == "win32":
@@ -91,6 +105,7 @@ class USBCamera:
             backend = cv2.CAP_ANY
 
         cap = cv2.VideoCapture(self._cfg.device, backend)
+        # Fall back to OpenCV's default backend if the preferred backend fails to open the device.
         if not cap.isOpened() and backend != cv2.CAP_ANY:
             cap.release()
             cap = cv2.VideoCapture(self._cfg.device)
@@ -99,6 +114,7 @@ class USBCamera:
             cap.release()
             raise RuntimeError(f"Failed to open USB camera device {self._cfg.device!r}.")
 
+        # Request MJPG, target resolution/FPS, and a tiny driver buffer (1) to minimize frame lag.
         fourcc = cv2.VideoWriter_fourcc(*self._cfg.fourcc)
         cap.set(cv2.CAP_PROP_FOURCC, fourcc)
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, float(self._cfg.capture_width))
@@ -106,6 +122,7 @@ class USBCamera:
         cap.set(cv2.CAP_PROP_FPS, float(self._cfg.target_fps))
         cap.set(cv2.CAP_PROP_BUFFERSIZE, float(self._cfg.buffer_size))
 
+        # Read back what the camera actually negotiated (drivers may silently clamp requests).
         width = round(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or self._cfg.capture_width
         height = round(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or self._cfg.capture_height
         fps = float(cap.get(cv2.CAP_PROP_FPS))
@@ -115,6 +132,7 @@ class USBCamera:
         self._frame_index = 0
         self._start_time = time.monotonic()
 
+    # [METHOD] Pull the next frame from OpenCV and stamp it with monotonic elapsed time.
     def read(self) -> FramePacket | None:
         if self._cap is None:
             raise RuntimeError("USBCamera.open() must be called before read().")
@@ -130,6 +148,7 @@ class USBCamera:
         self._frame_index += 1
         return packet
 
+    # [METHOD] Release the underlying OpenCV capture handle if open.
     def close(self) -> None:
         if self._cap is not None:
             self._cap.release()
@@ -143,6 +162,151 @@ class USBCamera:
         self.close()
 
 
+# [CLASS] Background-thread wrapper that drains a fast camera and keeps only the newest frame.
+# [FOR PI] Background reader thread that drains the 90 FPS camera and keeps only the newest frame
+# so the 60 FPS AI loop never lags behind on old queued images.
+class LatestFrameCamera:
+    """Background-thread wrapper that drains a fast camera and keeps only the newest frame."""
+
+    def __init__(self, source: FrameSource, *, read_timeout_s: float = 1.0) -> None:
+        if read_timeout_s <= 0:
+            raise ValueError(f"read_timeout_s must be > 0, got {read_timeout_s}.")
+        self._source = source
+        self._read_timeout_s = float(read_timeout_s)
+        self._condition = threading.Condition()
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._is_open = False
+        self._eof = False
+        self._error: BaseException | None = None
+        self._latest: FramePacket | None = None
+        # Sequence counters let `read()` know whether a truly newer frame arrived since last read.
+        self._latest_seq = 0
+        self._last_delivered_seq = 0
+        self._total_captured = 0
+        self._dropped_frames = 0
+
+    @property
+    def actual_resolution(self) -> tuple[int, int]:
+        return self._source.actual_resolution
+
+    @property
+    def actual_fps(self) -> float:
+        return self._source.actual_fps
+
+    @property
+    def total_captured_frames(self) -> int:
+        with self._condition:
+            return self._total_captured
+
+    @property
+    def dropped_frames(self) -> int:
+        with self._condition:
+            return self._dropped_frames
+
+    # [METHOD] Open the wrapped FrameSource and start the daemon reader thread.
+    def open(self) -> None:
+        if self._is_open:
+            return
+        self._source.open()
+        with self._condition:
+            self._stop_event.clear()
+            self._eof = False
+            self._error = None
+            self._latest = None
+            self._latest_seq = 0
+            self._last_delivered_seq = 0
+            self._total_captured = 0
+            self._dropped_frames = 0
+            self._is_open = True
+        self._thread = threading.Thread(
+            name="pacer-camera-reader",
+            target=self._capture_loop,
+            daemon=True,
+        )
+        self._thread.start()
+
+    # [HELPER] Tight background loop draining frames and overwriting `_latest` under lock.
+    def _capture_loop(self) -> None:
+        try:
+            while not self._stop_event.is_set():
+                packet = self._source.read()
+                if packet is None:
+                    with self._condition:
+                        self._eof = True
+                        self._condition.notify_all()
+                    break
+                with self._condition:
+                    # If the consumer has not picked up the previous frame yet, count it as dropped.
+                    if self._latest is not None and self._latest_seq > self._last_delivered_seq:
+                        self._dropped_frames += 1
+                    self._latest = packet
+                    self._latest_seq += 1
+                    self._total_captured += 1
+                    self._condition.notify_all()
+        # Capture any background exception so it can be re-raised cleanly on the caller's thread.
+        except BaseException as exc:
+            with self._condition:
+                self._error = exc
+                self._eof = True
+                self._condition.notify_all()
+
+    # [METHOD] Return the newest frame (optionally blocking until a fresher one arrives).
+    def read(
+        self,
+        timeout_s: float | None = None,
+        *,
+        wait_for_new: bool = True,
+    ) -> FramePacket | None:
+        if not self._is_open:
+            raise RuntimeError("LatestFrameCamera.open() must be called before read().")
+        timeout = self._read_timeout_s if timeout_s is None else timeout_s
+        deadline = time.monotonic() + timeout
+        with self._condition:
+            if wait_for_new:
+                while (
+                    self._latest_seq == self._last_delivered_seq
+                    and not self._eof
+                    and not self._stop_event.is_set()
+                ):
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    self._condition.wait(timeout=remaining)
+            if self._error is not None:
+                raise self._error
+            if self._latest is None or (
+                wait_for_new and self._latest_seq == self._last_delivered_seq
+            ):
+                return None
+            self._last_delivered_seq = self._latest_seq
+            return self._latest
+
+    # [METHOD] Signal the reader thread to stop, join briefly, and close the wrapped camera.
+    def close(self) -> None:
+        self._stop_event.set()
+        with self._condition:
+            self._condition.notify_all()
+        thread = self._thread
+        if thread is not None and thread is not threading.current_thread() and thread.is_alive():
+            thread.join(timeout=2.0)
+        self._thread = None
+        if self._is_open:
+            self._source.close()
+            self._is_open = False
+
+    def __enter__(self) -> Self:
+        self.open()
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        self.close()
+
+
+# === PC-ONLY TESTING / REPLAY SOURCES ([FOR PC TESTING]) ===
+
+
+# [CLASS] Seekable reader for recorded session videos, optionally paired with frames.csv timings.
 # [FOR PC TESTING] Plays back recorded track video files on your PC for replay and testing.
 class VideoFileSource:
     """Sequential or seekable reader for recorded track videos (with optional frames.csv)."""
@@ -179,6 +343,7 @@ class VideoFileSource:
             return self._dt_ms_list[frame_index]
         return None
 
+    # [METHOD] Open the video file, inspect resolution/FPS/length, and load frames.csv if present.
     def open(self) -> None:
         if self._cap is not None:
             return
@@ -202,9 +367,11 @@ class VideoFileSource:
         self._frame_index = 0
         self._load_frames_csv()
 
+    # [HELPER] Load recorded per-frame timestamps and dt_ms gaps from sibling frames.csv if present.
     def _load_frames_csv(self) -> None:
         self._timestamps_s = []
         self._dt_ms_list = []
+        # Default to `frames.csv` next to the video when no explicit path is provided.
         csv_path = self._frames_csv_path or (self._video_path.parent / "frames.csv")
         if not csv_path.exists():
             return
@@ -222,6 +389,7 @@ class VideoFileSource:
                 else:
                     self._dt_ms_list.append(None)
 
+    # [METHOD] Jump the video reader to a clamped frame index for scrubbing/stepping replay.
     def seek(self, frame_index: int) -> None:
         if self._cap is None:
             raise RuntimeError("VideoFileSource.open() must be called before seek().")
@@ -231,6 +399,7 @@ class VideoFileSource:
         self._cap.set(cv2.CAP_PROP_POS_FRAMES, float(clamped))
         self._frame_index = clamped
 
+    # [METHOD] Decode the next video frame using CSV timestamps when available, else idx / fps.
     def read(self) -> FramePacket | None:
         if self._cap is None:
             raise RuntimeError("VideoFileSource.open() must be called before read().")
@@ -252,6 +421,7 @@ class VideoFileSource:
             wall_time_iso=_utc_now_iso(),
         )
 
+    # [METHOD] Release the OpenCV video file handle.
     def close(self) -> None:
         if self._cap is not None:
             self._cap.release()
@@ -265,6 +435,7 @@ class VideoFileSource:
         self.close()
 
 
+# [CLASS] Hardware-free procedural camera generating a curving brick-red track oval.
 # [FOR PC TESTING] Fake track video generator so you can test recording/replay without hardware.
 class SyntheticTrackCamera:
     """Hardware-free fake camera that draws a curving 400 m track lane stripe."""
@@ -289,11 +460,13 @@ class SyntheticTrackCamera:
     def actual_fps(self) -> float:
         return self._fps
 
+    # [METHOD] Initialize the synthetic generator and reset frame counter to 0.
     def open(self) -> None:
         self._is_open = True
         self._frame_index = 0
         self._start_time = time.monotonic()
 
+    # [METHOD] Render and return the next synthetic frame with ideal constant 1/fps timestamps.
     def read(self) -> FramePacket | None:
         if not self._is_open:
             raise RuntimeError("SyntheticTrackCamera.open() must be called before read().")
@@ -307,9 +480,11 @@ class SyntheticTrackCamera:
         self._frame_index += 1
         return packet
 
+    # [HELPER] Paint sky gradient, treeline, track surface, and perspective-scaled lane stripes.
     def _render_frame(self, idx: int) -> np.ndarray:
         w, h = self._width, self._height
         frame = np.empty((h, w, 3), dtype=np.uint8)
+        # Match the default 35% top crop boundary so the synthetic horizon sits right on the line.
         horizon_y = round(h * 0.35)
 
         # Sky gradient (BGR)
@@ -347,11 +522,13 @@ class SyntheticTrackCamera:
             for s in range(steps):
                 depth = s / (steps - 1)  # 0 at horizon, 1 at bottom of frame
                 y = round(horizon_y + depth * (ground_h - 1))
+                # Perspective multiplier narrows lanes near the horizon and widens them near the bumper.
                 perspective = 0.25 + 0.75 * depth
                 cx = (
                     w * 0.5
                     + lane_shift * w * 0.85 * perspective
                     + lateral_offset * perspective
+                    # Quadratic curve term bends the far horizon more strongly than the foreground.
                     + curve_amount * ((1.0 - depth) ** 2)
                 )
                 pts.append((round(cx), y))
@@ -364,139 +541,6 @@ class SyntheticTrackCamera:
 
     def close(self) -> None:
         self._is_open = False
-
-    def __enter__(self) -> Self:
-        self.open()
-        return self
-
-    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
-        self.close()
-
-
-# [FOR PI] Background reader thread that drains the 90 FPS camera and keeps only the newest frame
-# so the 60 FPS AI loop never lags behind on old queued images.
-class LatestFrameCamera:
-    """Background-thread wrapper that drains a fast camera and keeps only the newest frame."""
-
-    def __init__(self, source: FrameSource, *, read_timeout_s: float = 1.0) -> None:
-        if read_timeout_s <= 0:
-            raise ValueError(f"read_timeout_s must be > 0, got {read_timeout_s}.")
-        self._source = source
-        self._read_timeout_s = float(read_timeout_s)
-        self._condition = threading.Condition()
-        self._stop_event = threading.Event()
-        self._thread: threading.Thread | None = None
-        self._is_open = False
-        self._eof = False
-        self._error: BaseException | None = None
-        self._latest: FramePacket | None = None
-        self._latest_seq = 0
-        self._last_delivered_seq = 0
-        self._total_captured = 0
-        self._dropped_frames = 0
-
-    @property
-    def actual_resolution(self) -> tuple[int, int]:
-        return self._source.actual_resolution
-
-    @property
-    def actual_fps(self) -> float:
-        return self._source.actual_fps
-
-    @property
-    def total_captured_frames(self) -> int:
-        with self._condition:
-            return self._total_captured
-
-    @property
-    def dropped_frames(self) -> int:
-        with self._condition:
-            return self._dropped_frames
-
-    def open(self) -> None:
-        if self._is_open:
-            return
-        self._source.open()
-        with self._condition:
-            self._stop_event.clear()
-            self._eof = False
-            self._error = None
-            self._latest = None
-            self._latest_seq = 0
-            self._last_delivered_seq = 0
-            self._total_captured = 0
-            self._dropped_frames = 0
-            self._is_open = True
-        self._thread = threading.Thread(
-            name="pacer-camera-reader",
-            target=self._capture_loop,
-            daemon=True,
-        )
-        self._thread.start()
-
-    def _capture_loop(self) -> None:
-        try:
-            while not self._stop_event.is_set():
-                packet = self._source.read()
-                if packet is None:
-                    with self._condition:
-                        self._eof = True
-                        self._condition.notify_all()
-                    break
-                with self._condition:
-                    if self._latest is not None and self._latest_seq > self._last_delivered_seq:
-                        self._dropped_frames += 1
-                    self._latest = packet
-                    self._latest_seq += 1
-                    self._total_captured += 1
-                    self._condition.notify_all()
-        except BaseException as exc:
-            with self._condition:
-                self._error = exc
-                self._eof = True
-                self._condition.notify_all()
-
-    def read(
-        self,
-        timeout_s: float | None = None,
-        *,
-        wait_for_new: bool = True,
-    ) -> FramePacket | None:
-        if not self._is_open:
-            raise RuntimeError("LatestFrameCamera.open() must be called before read().")
-        timeout = self._read_timeout_s if timeout_s is None else timeout_s
-        deadline = time.monotonic() + timeout
-        with self._condition:
-            if wait_for_new:
-                while (
-                    self._latest_seq == self._last_delivered_seq
-                    and not self._eof
-                    and not self._stop_event.is_set()
-                ):
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        break
-                    self._condition.wait(timeout=remaining)
-            if self._error is not None:
-                raise self._error
-            if self._latest is None or (
-                wait_for_new and self._latest_seq == self._last_delivered_seq
-            ):
-                return None
-            self._last_delivered_seq = self._latest_seq
-            return self._latest
-
-    def close(self) -> None:
-        self._stop_event.set()
-        with self._condition:
-            self._condition.notify_all()
-        thread = self._thread
-        if thread is not None and thread is not threading.current_thread() and thread.is_alive():
-            thread.join(timeout=2.0)
-        self._thread = None
-        if self._is_open:
-            self._source.close()
-            self._is_open = False
 
     def __enter__(self) -> Self:
         self.open()

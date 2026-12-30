@@ -1,5 +1,9 @@
 # [FOR PI] Desk bench test for the real Hobbywing 86060041 RPM sensor on Pi 5 GPIO.
 # Passing --mock uses MockRPMSensor [FOR PC TESTING] on Windows.
+#
+# Design overview:
+#   Auto-selects `LgpioRPMSensor` on a Pi 5 (with `lgpio` installed) or `MockRPMSensor` on PC,
+#   then prints a live table of pulse count, pulse rate, RPM, speed (m/s & mph), and min/mi pace.
 """Desk bench-test utility for reading Hobbywing motor RPM pulses and calculated speed."""
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from pacer.config import DEFAULT_CALIBRATION_CONFIG_PATH, load_calibration_confi
 from pacer.hw import MockRPMSensor, create_rpm_sensor
 
 
+# [HELPER] Format pace in minutes/mile as `M:SS/mi` (or `--:--/mi` when stopped).
 def _format_pace(pace_min_per_mile: float | None) -> str:
     if pace_min_per_mile is None:
         return "--:--/mi"
@@ -21,6 +26,7 @@ def _format_pace(pace_min_per_mile: float | None) -> str:
     return f"{minutes}:{seconds:02d}/mi"
 
 
+# [FUNCTION] Define CLI flags for calibration YAML, duration, poll interval, and mock speed.
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="bench_rpm",
@@ -58,6 +64,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# [FUNCTION] Open real or mock RPM sensor and poll speed readings at a fixed interval.
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     if args.duration <= 0:
@@ -66,6 +73,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise ValueError(f"--interval must be > 0, got {args.interval}.")
 
     cal = load_calibration_config(args.calibration)
+    # Auto-picks LgpioRPMSensor on Pi 5 or MockRPMSensor on PC / when --mock is set.
     sensor = create_rpm_sensor(cal, mock=args.mock)
 
     print(

@@ -1,4 +1,11 @@
 # [FOR PC TESTING] Windows PC replay and overlay inspection tool — never runs while driving the car.
+#
+# Design overview:
+#   - Lets you inspect recorded laps on a PC with the exact same `preprocess.py` crop, resize,
+#     and row-anchor geometry used on the Pi 5.
+#   - `render_overlay()` already includes hooks for future lane-stripe points and Pure Pursuit
+#     target crosshairs so the same viewer can later debug live ML predictions.
+#   - Supports both interactive keyboard scrubbing and headless PNG/video export for automation.
 """PC video replay and diagnostic overlay tool for recorded track sessions."""
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ from pacer.preprocess import (
 )
 
 
+# [FUNCTION] Resolve either a session directory (checking session.json first) or a direct video path.
 def resolve_video_path(target: str | Path) -> Path:
     """Resolve either a session directory (containing session.json / video.*) or a video file."""
     path = Path(target)
@@ -29,6 +37,7 @@ def resolve_video_path(target: str | Path) -> Path:
     if not path.is_dir():
         raise FileNotFoundError(f"Session folder or video file not found: {path}")
 
+    # Prefer the exact filename recorded in session.json when available.
     meta_path = path / "session.json"
     if meta_path.exists():
         with meta_path.open("r", encoding="utf-8") as handle:
@@ -39,6 +48,7 @@ def resolve_video_path(target: str | Path) -> Path:
             if candidate.exists():
                 return candidate
 
+    # Fallback: search for `video.<ext>` or the first video file in the folder.
     for ext in ("avi", "mp4", "mkv", "mov"):
         candidate = path / f"video.{ext}"
         if candidate.exists():
@@ -50,6 +60,7 @@ def resolve_video_path(target: str | Path) -> Path:
     raise FileNotFoundError(f"No video file found inside session directory: {path}")
 
 
+# [FUNCTION] Non-destructively draw diagnostic overlays onto a copy of one raw BGR video frame.
 def render_overlay(
     frame_bgr: np.ndarray,
     robot_cfg: RobotConfig,
@@ -89,6 +100,7 @@ def render_overlay(
             iy = round(ry)
             if 0 <= iy < raw_h:
                 cv2.line(grid_overlay, (0, iy), (raw_w - 1, iy), (220, 220, 120), 1)
+        # Blend at 35% opacity so the painted track lines underneath remain easy to see.
         cv2.addWeighted(grid_overlay, 0.35, canvas, 0.65, 0.0, dst=canvas)
 
     # Crisp crop boundary lines
@@ -134,7 +146,7 @@ def render_overlay(
         cv2.line(canvas, (itx - radius - 5, ity), (itx + radius + 5, ity), (0, 255, 255), 2)
         cv2.line(canvas, (itx, ity - radius - 5), (itx, ity + radius + 5), (0, 255, 255), 2)
 
-    # Optional picture-in-picture thumbnail showing exact model input
+    # Optional picture-in-picture thumbnail showing exact model input (converted back to BGR for display)
     if show_model_pip:
         model_img = preprocess_frame(frame_bgr, prep_cfg)
         pip_bgr = (
@@ -187,6 +199,7 @@ def render_overlay(
     return canvas
 
 
+# [FUNCTION] Render a single frame with overlays and save as an image without opening a GUI window.
 def export_snapshot(
     video_path: str | Path,
     robot_cfg: RobotConfig,
@@ -224,6 +237,7 @@ def export_snapshot(
     return out
 
 
+# [FUNCTION] Render every frame of a session video with overlays to a new video file headlessly.
 def export_replay_video(
     video_path: str | Path,
     robot_cfg: RobotConfig,
@@ -266,6 +280,7 @@ def export_replay_video(
     return out
 
 
+# [FUNCTION] Open an OpenCV window with play/pause, frame stepping, overlay toggles, and snapshots.
 def run_interactive_replay(
     video_path: str | Path,
     robot_cfg: RobotConfig,
@@ -303,6 +318,7 @@ def run_interactive_replay(
                 )
                 cv2.imshow(window_name, annotated)
 
+                # `waitKeyEx(0)` blocks indefinitely while paused; `delay_ms` paces normal playback.
                 wait = 0 if paused else delay_ms
                 key = cv2.waitKeyEx(wait)
                 if key in (ord("q"), 27):
@@ -314,6 +330,7 @@ def run_interactive_replay(
                 elif key == ord("c"):
                     pip_on = not pip_on
                 elif key == ord("s"):
+                    # Save both raw full-res and exact preprocessed model-input PNGs for debugging/labeling.
                     snapshot_dir.mkdir(parents=True, exist_ok=True)
                     raw_out = snapshot_dir / f"frame_{current_packet.frame_index:06d}_raw.png"
                     prep_out = snapshot_dir / f"frame_{current_packet.frame_index:06d}_model.png"
@@ -326,6 +343,7 @@ def run_interactive_replay(
                     )
                     cv2.imwrite(str(prep_out), model_bgr)
                     print(f"Saved snapshot: {raw_out} and {prep_out}")
+                # Support both letter keys and platform-specific arrow key codes (Windows: 2555904/2424832, Linux: 83/81).
                 elif key in (ord("n"), 2555904, 83):  # 'n' or Right arrow
                     paused = True
                     next_pkt = source.read()
@@ -351,6 +369,7 @@ def run_interactive_replay(
             cv2.destroyAllWindows()
 
 
+# [FUNCTION] Build the command-line argument parser for `pacer-replay`.
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pacer-replay",
@@ -398,6 +417,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# [FUNCTION] CLI entry point dispatching to snapshot export, video export, or interactive replay.
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)

@@ -1,4 +1,9 @@
 # [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
+#
+# Test scope:
+#   Verifies `pacer.config` loads the real default YAML files and rejects invalid edits.
+#   Uses pytest's `tmp_path` fixture so negative tests write temporary broken YAML files
+#   without ever touching `config/robot.yaml` or `config/calibration.yaml`.
 """Tests for YAML configuration loading and validation."""
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ from pacer.config import (
 )
 
 
+# [TEST] Default config/robot.yaml and config/calibration.yaml load cleanly and serialize to dict.
 def test_load_default_configs() -> None:
     app_cfg = load_config(DEFAULT_ROBOT_CONFIG_PATH, DEFAULT_CALIBRATION_CONFIG_PATH)
 
@@ -46,6 +52,7 @@ def test_load_default_configs() -> None:
     assert "robot" in snapshot and "calibration" in snapshot
 
 
+# [TEST] Missing YAML file paths fail clearly with FileNotFoundError.
 def test_missing_config_file_raises(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load_robot_config(tmp_path / "does_not_exist.yaml")
@@ -53,6 +60,7 @@ def test_missing_config_file_raises(tmp_path: Path) -> None:
         load_calibration_config(tmp_path / "does_not_exist.yaml")
 
 
+# [TEST] Reject steering trims that break min < center < max ordering.
 def test_invalid_steering_pwm_order_raises(tmp_path: Path) -> None:
     raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
     raw["steering"]["pwm_center_us"] = 2100
@@ -63,6 +71,7 @@ def test_invalid_steering_pwm_order_raises(tmp_path: Path) -> None:
         load_calibration_config(bad_path)
 
 
+# [TEST] Reject throttle trims that break brake < neutral < min_forward <= max_forward.
 def test_invalid_throttle_pwm_order_raises(tmp_path: Path) -> None:
     raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
     raw["throttle"]["pwm_min_forward_us"] = 1450
@@ -73,6 +82,7 @@ def test_invalid_throttle_pwm_order_raises(tmp_path: Path) -> None:
         load_calibration_config(bad_path)
 
 
+# [TEST] Reject top + bottom crop fractions that leave zero image height.
 def test_invalid_crop_fraction_sum_raises(tmp_path: Path) -> None:
     raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
     raw["preprocess"]["crop_top_fraction"] = 0.6
@@ -84,6 +94,7 @@ def test_invalid_crop_fraction_sum_raises(tmp_path: Path) -> None:
         load_robot_config(bad_path)
 
 
+# [TEST] Reject unsupported color formats outside RGB / BGR.
 def test_invalid_color_format_raises(tmp_path: Path) -> None:
     raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
     raw["preprocess"]["color_format"] = "HSV"
@@ -94,6 +105,7 @@ def test_invalid_color_format_raises(tmp_path: Path) -> None:
         load_robot_config(bad_path)
 
 
+# [TEST] Reject non-positive control loop target FPS.
 def test_invalid_loop_fps_raises(tmp_path: Path) -> None:
     raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
     raw["control"]["loop_fps"] = 0
@@ -104,6 +116,7 @@ def test_invalid_loop_fps_raises(tmp_path: Path) -> None:
         load_robot_config(bad_path)
 
 
+# [TEST] Reject steering and throttle mapped to the same RP1 PWM channel.
 def test_duplicate_pwm_channels_raise(tmp_path: Path) -> None:
     raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
     raw["pins"]["throttle_pwm_channel"] = raw["pins"]["steering_pwm_channel"]

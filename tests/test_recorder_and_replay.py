@@ -1,4 +1,9 @@
 # [FOR PC TESTING] Automated pytest checks — only runs on your PC, never on the car.
+#
+# Test scope:
+#   Single headless end-to-end smoke test covering the full data pipeline:
+#   SyntheticTrackCamera -> SessionRecorder -> VideoFileSource/seek -> render_overlay ->
+#   headless PNG snapshot export -> headless annotated video export.
 """End-to-end headless tests for synthetic camera, recorder, and replay overlays."""
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ from pacer.replay import (
 )
 
 
+# [TEST] Record 12 synthetic frames, validate output artifacts, seeking, overlays, and exports.
 def test_record_and_replay_end_to_end(tmp_path: Path) -> None:
     app_cfg = load_config(DEFAULT_ROBOT_CONFIG_PATH, DEFAULT_CALIBRATION_CONFIG_PATH)
     cam = SyntheticTrackCamera(width=640, height=360, fps=30.0)

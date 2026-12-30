@@ -1,5 +1,13 @@
 # [FOR PI] Records real track laps (video + frames.csv + session.json) on the Raspberry Pi 5.
 # Passing --synthetic switches the camera to SyntheticTrackCamera [FOR PC TESTING].
+#
+# Design overview:
+#   Each recording creates a self-contained folder under `data/sessions/<timestamp>[_label]/`:
+#     - `video.<ext>`  -> raw full-resolution video (never pre-cropped, so you can re-tune
+#                         crop/resize later on your PC without re-driving the car).
+#     - `frames.csv`   -> per-frame timestamps, `dt_ms` frame gap, plus optional live telemetry.
+#     - `session.json` -> summary stats and full snapshots of both YAML configs for provenance.
+#   The optional `telemetry_fn` callback leaves a clean hook for future RPM/steering/throttle logging.
 """Session recorder saving raw video, per-frame telemetry CSV, and JSON metadata."""
 
 from __future__ import annotations
@@ -24,6 +32,7 @@ from pacer.config import (
 )
 from pacer.preprocess import compute_crop_box
 
+# Column schema written to frames.csv (telemetry columns stay blank until wired to live sensors).
 CSV_HEADER = [
     "frame_index",
     "timestamp_s",
@@ -35,6 +44,7 @@ CSV_HEADER = [
 ]
 
 
+# [HELPER] Strip unsafe characters from an optional user label for folder naming.
 def _sanitize_label(label: str | None) -> str:
     if not label:
         return ""
@@ -42,6 +52,7 @@ def _sanitize_label(label: str | None) -> str:
     return cleaned
 
 
+# [CLASS] Drives a FrameSource and writes synchronized video, CSV timings, and JSON metadata.
 class SessionRecorder:
     """Records video and per-frame metadata into a timestamped folder inside output_dir."""
 
@@ -59,6 +70,7 @@ class SessionRecorder:
         self._label = _sanitize_label(label)
         self.session_dir: Path | None = None
 
+    # [HELPER] Create a unique timestamped session directory, appending _1, _2, ... on collision.
     def _create_session_dir(self) -> tuple[str, Path]:
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         session_id = f"{stamp}_{self._label}" if self._label else stamp
@@ -71,6 +83,7 @@ class SessionRecorder:
         candidate.mkdir(parents=True, exist_ok=False)
         return session_id, candidate
 
+    # [METHOD] Capture loop writing video frames + CSV rows until stopped or limits are reached.
     def run(
         self,
         *,
@@ -127,6 +140,7 @@ class SessionRecorder:
                     if max_duration_s is not None and elapsed_s >= max_duration_s:
                         break
 
+                    # Pace writes to `record_fps` without stalling the background camera drain thread.
                     now = time.monotonic()
                     if now < next_capture_time:
                         time.sleep(next_capture_time - now)
@@ -141,6 +155,7 @@ class SessionRecorder:
 
                     writer.write(frame)
 
+                    # Log frame-to-frame interval in milliseconds (blank on frame 0).
                     if last_frame_ts is None:
                         dt_ms_str = ""
                     else:
@@ -148,6 +163,7 @@ class SessionRecorder:
                         dt_ms_str = f"{dt_ms:.2f}"
                     last_frame_ts = packet.timestamp_s
 
+                    # Pull live telemetry if provided; otherwise leave columns empty for later tools.
                     telemetry = telemetry_fn() if telemetry_fn is not None else {}
                     csv_writer.writerow(
                         [
@@ -162,9 +178,11 @@ class SessionRecorder:
                     )
 
                     frame_count += 1
+                    # Advance target tick, clamping to now so a slow disk write never causes a burst catch-up.
                     next_capture_time += frame_interval_s
                     next_capture_time = max(next_capture_time, time.monotonic())
 
+                    # Optional live window drawing the active crop boundary (off by default for headless Pi).
                     if preview:
                         crop = compute_crop_box(width, height, prep_cfg)
                         vis = frame.copy()
@@ -188,6 +206,7 @@ class SessionRecorder:
         except KeyboardInterrupt:
             pass
         finally:
+            # Always finalize the video container and write session.json, even after Ctrl+C.
             if writer is not None:
                 writer.release()
             if preview:
@@ -220,6 +239,7 @@ class SessionRecorder:
         return session_dir
 
 
+# [FUNCTION] Build the command-line argument parser for `pacer-record`.
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pacer-record",
@@ -274,6 +294,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# [FUNCTION] CLI entry point choosing USBCamera (or SyntheticTrackCamera) and running SessionRecorder.
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)

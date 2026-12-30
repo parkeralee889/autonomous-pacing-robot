@@ -1,5 +1,11 @@
 # [FOR PI] Desk bench test for real Pi 5 hardware PWM -> Pololu #2806 mux.
 # Passing --mock uses MockPWMOutput [FOR PC TESTING] on Windows.
+#
+# Design & safety overview:
+#   - Uses `with ActuatorController(...)` so PWM always starts at neutral and returns to neutral
+#     on normal exit, errors, or Ctrl+C.
+#   - Safety interlock: any non-zero normalized throttle or non-neutral raw throttle pulse is
+#     refused unless the user explicitly passes `--allow-throttle`.
 """Desk bench-test utility for steering/throttle PWM output."""
 
 from __future__ import annotations
@@ -25,6 +31,7 @@ Pololu #2806 manual override switch at any time.
 """.strip()
 
 
+# [HELPER] Mode 1: hold center steering and neutral throttle (optionally for a fixed duration).
 def _run_neutral(actuator: ActuatorController, duration_s: float | None) -> None:
     if duration_s is None:
         print("Holding neutral PWM (Ctrl+C to stop)...")
@@ -44,6 +51,7 @@ def _run_neutral(actuator: ActuatorController, duration_s: float | None) -> None
     )
 
 
+# [HELPER] Mode 2: step steering left/center/right (plus a gentle +0.10 throttle bump if unlocked).
 def _run_sweep(actuator: ActuatorController, allow_throttle: bool) -> None:
     steps: list[tuple[str, float, float, float]] = [
         ("center", 0.0, 0.0, 0.5),
@@ -68,6 +76,7 @@ def _run_sweep(actuator: ActuatorController, allow_throttle: bool) -> None:
         time.sleep(hold_s)
 
 
+# [HELPER] Mode 3: REPL prompt for tuning trims (`s`, `t`, `raw`, `n`, `q`) with throttle guard.
 def _run_interactive(
     actuator: ActuatorController,
     allow_throttle: bool,
@@ -105,6 +114,7 @@ def _run_interactive(
                 continue
             if cmd == "t" and len(parts) == 2:
                 val = float(parts[1])
+                # Safety interlock: block non-zero throttle unless --allow-throttle was passed.
                 if not allow_throttle and abs(val) > 1e-6:
                     print("Blocked: non-zero throttle requires --allow-throttle.")
                     continue
@@ -115,6 +125,7 @@ def _run_interactive(
             if cmd == "raw" and len(parts) == 3:
                 s_req = int(parts[1])
                 t_req = int(parts[2])
+                # Same safety interlock for raw microsecond commands (must match neutral exactly).
                 if not allow_throttle and t_req != neutral_throttle_us:
                     print(
                         f"Blocked: non-neutral throttle ({t_req} != {neutral_throttle_us} us) "
@@ -130,6 +141,7 @@ def _run_interactive(
         print()
 
 
+# [FUNCTION] Define CLI flags for configs, --mock backend, test mode, and --allow-throttle.
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="bench_pwm",
@@ -172,6 +184,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# [FUNCTION] Load config, select real or mock PWM backend, and dispatch to the chosen bench mode.
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     app_cfg = load_config(args.config, args.calibration)
@@ -180,6 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(SAFETY_BANNER)
     print(f"Backend: {type(pwm_out).__name__} | Mode: {args.mode}")
 
+    # Context manager guarantees neutral PWM on entry and on exit (including Ctrl+C or exceptions).
     with ActuatorController(pwm_out, app_cfg.calibration) as actuator:
         if args.mode == "neutral":
             _run_neutral(actuator, args.duration)
