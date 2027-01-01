@@ -46,7 +46,8 @@ See [Raspberry Pi software plan](./raspberry_pi.md) for the software architectur
 | :--- | :--- | :--- |
 | **Hardware PWM (`GPIO12`, `GPIO13`)** | `/boot/firmware/config.txt` includes `dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4` | Verified (`pinctrl get 12,13` shows `a0`: `PWM0_CHAN0`, `PWM0_CHAN1`) |
 | **Sysfs PWM Chips** | `pwmchip0` = `1f00098000.pwm` (`PWM0`, GPIO 12/13, `npwm: 4`) · `pwmchip1` = `1f0009c000.pwm` (`PWM1`, fan, `npwm: 4`) · `export` is `root:gpio` (`--w--w----`) | Verified (`pwm_chip: "auto"` selects `pwmchip0` correctly; non-root `gpio` group writable) |
-| **Wi-Fi Hotspot / systemd / udev** | Not yet configured | Pending (Phase 2/3) |
+| **CH6 Record Switch (`GPIO 27` / Pin 13)** | FlySky FS-iA10B `CH6` Top Pin (`S`) via inline `2 kΩ` resistor (`SC`: `~988 µs` OFF, `~1500 µs` / `~2012 µs` ON) · See [ch6_record_switch_wiring.png](./ch6_record_switch_wiring.png) | Software ready (`pi/pacer-record-daemon.service`); bench test pending on Pi |
+| **Wi-Fi Hotspot / udev** | Not yet configured (`pi/pacer-record-daemon.service` added for boot-time CH6 recording) | Pending (Phase 2/3) |
 
 ---
 
@@ -58,8 +59,9 @@ See [Raspberry Pi software plan](./raspberry_pi.md) for the software architectur
 - [x] Confirm `pwmchip0` vs `pwmchip1` mapping and `export` permissions (`pwmchip0` = `1f00098000.pwm`, `root:gpio` writable)
 - [x] No-wiring `LgpioRPMSensor` driver smoke test (`scripts/bench_rpm.py --duration 2` passed on GPIO 17)
 - [x] No-wiring `SysfsPWMOutput` driver smoke test (`scripts/bench_pwm.py --mode neutral --duration 2` passed on `pwmchip0`, non-root)
-- [ ] ELP AR0234 USB camera FPS benchmark (`scripts/bench_camera_fps.py`)
-- [ ] Power-off multimeter continuity & rail isolation check (Pi `5V` vs Pololu `VM`, `VS` open, common `GND`)
-- [ ] Pololu #2806 3.3 V PWM bench check (`scripts/bench_pwm.py`, steering sweep + TX16S `CH5` override + failsafe, wheels off ground)
-- [ ] Hobbywing 86060041 RPM sensor 3.3 V bench check (`scripts/bench_rpm.py`, wheels off ground)
-- [ ] Final electronics mounting on 3D-printed top deck (waiting on CAD prints)
+- [x] ELP AR0234 USB camera FPS benchmark (`scripts/bench_camera_fps.py`) & session recorder test (`scripts/record_session.py`)
+- [ ] Power-off multimeter continuity & rail isolation check (Pi `5V` vs Pololu `VM`, `VS` open, common `GND`) *(wired per diagram; powered on cleanly)*
+- [x] Pololu #2806 3.3 V PWM bench check (`scripts/bench_pwm.py`, steering sweep + TX16S `CH5` override + failsafe, wheels off ground)
+- [x] Hobbywing 86060041 RPM sensor 3.3 V bench check (`scripts/bench_rpm.py`, wheels off ground)
+- [x] Final electronics mounting on 3D-printed top deck
+- [ ] TX16S `CH6` (`SC`) record switch bench check (`scripts/bench_rc_switch.py` on GPIO 27 via 2 kΩ resistor) & enable `pi/pacer-record-daemon.service` on Pi 5

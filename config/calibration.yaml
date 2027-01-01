@@ -50,6 +50,18 @@ throttle:
   # Flip true if a positive throttle command drives in reverse.
   invert: false
 
+record_switch:
+  # TX16S CH6 (switch SC) RC PWM input thresholds in microseconds.
+  # SC UP (~988 us) = idle/stop; SC MID (~1500 us) or SC DOWN (~2012 us overshoot) = record.
+  pwm_min_valid_us: 800
+  pwm_off_threshold_us: 1200
+  pwm_on_threshold_us: 1300
+  pwm_max_valid_us: 2200
+  # Consecutive valid pulses required to change state (3 pulses ~= 60 ms at 50 Hz).
+  confirm_pulses: 3
+  # Seconds without a valid CH6 pulse before assuming signal loss (stops recording cleanly).
+  signal_timeout_s: 0.5
+
 pins:
   # Raspberry Pi 5 hardware PWM chip ("auto" detects the RP1 4-channel pwmchip,
   # or set an integer chip index like 0 or 2).
@@ -67,3 +79,5 @@ pins:
   rpm_debounce_us: 100
   # Seconds without a motor pulse before speed resets to 0.0 m/s.
   rpm_zero_timeout_s: 0.25
+  # FlySky FS-iA10B CH6 signal input via 2 kOhm inline resistor (BCM numbering: GPIO 27 = Pin 13).
+  record_switch_gpio_pin: 27

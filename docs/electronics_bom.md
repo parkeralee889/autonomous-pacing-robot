@@ -54,13 +54,13 @@ These replace core lines. For the CSI camera, buy all three camera items togethe
 
 ## 4. System wiring and safety overview
 
-The diagram shows the planned signal paths. Confirm pin assignments, power rails and connector fit on the bench. With the drive wheels clear, verify manual control, controller failure and radio loss before track use.
+The diagram shows the planned signal paths (see also [ch6_record_switch_wiring.png](./ch6_record_switch_wiring.png) for the TX16S `CH6` record-switch add-on wire via a 2 kΩ inline protection resistor). Confirm pin assignments, power rails and connector fit on the bench. With the drive wheels clear, verify manual control, controller failure and radio loss before track use.
 
 ```mermaid
 flowchart TD
     subgraph Override["Safety Override & RC Drivetrain"]
         TX["RadioMaster TX16S (MULTI / AFHDS 2A)"]
-        RX["FlySky FS-iA10B Rx (Ch1 Steer, Ch2 Throttle, Ch5 Mode)"]
+        RX["FlySky FS-iA10B Rx (Ch1 Steer, Ch2 Throttle, Ch5 Mode, Ch6 Record)"]
         MUX["Pololu #2806 4-Ch RC Servo Multiplexer"]
         SERVO["Traxxas Steering Servo"]
         ESC["Traxxas BL-2s ESC (Internal BEC powers Servo, Mux, Rx)"]
@@ -88,5 +88,6 @@ flowchart TD
     end
 
     MOTOR -.->|"2-phase wire tap"| RPM
+    RX -->|"Ch6 Signal (S) via 2 kΩ resistor (GPIO 27)"| PI
     PI -->|"Hardware PWM (Ch1/Ch2 + GND only)"| MUX
 ```

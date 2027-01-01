@@ -32,6 +32,7 @@ dev = [
 
 [project.scripts]
 pacer-record = "pacer.recorder:main"
+pacer-record-daemon = "pacer.record_daemon:main"
 pacer-replay = "pacer.replay:main"
 
 [tool.setuptools.packages.find]

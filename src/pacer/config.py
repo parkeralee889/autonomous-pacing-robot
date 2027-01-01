@@ -137,7 +137,41 @@ class ThrottleCalibration:
             )
 
 
-# [CLASS] Raspberry Pi 5 hardware pin, PWM chip/channel, and RPM interrupt filter settings.
+# [CLASS] RC transmitter CH6 record-switch PWM thresholds, hysteresis, and timeout.
+@dataclass(frozen=True)
+class RecordSwitchCalibration:
+    pwm_min_valid_us: int
+    pwm_off_threshold_us: int
+    pwm_on_threshold_us: int
+    pwm_max_valid_us: int
+    confirm_pulses: int
+    signal_timeout_s: float
+
+    def __post_init__(self) -> None:
+        if not (
+            0
+            < self.pwm_min_valid_us
+            < self.pwm_off_threshold_us
+            <= self.pwm_on_threshold_us
+            < self.pwm_max_valid_us
+        ):
+            raise ValueError(
+                "record_switch PWM thresholds must satisfy "
+                "0 < pwm_min_valid_us < pwm_off_threshold_us <= pwm_on_threshold_us < pwm_max_valid_us, "
+                f"got min={self.pwm_min_valid_us}, off={self.pwm_off_threshold_us}, "
+                f"on={self.pwm_on_threshold_us}, max={self.pwm_max_valid_us}."
+            )
+        if self.confirm_pulses < 1:
+            raise ValueError(
+                f"record_switch.confirm_pulses must be >= 1, got {self.confirm_pulses}."
+            )
+        if self.signal_timeout_s <= 0:
+            raise ValueError(
+                f"record_switch.signal_timeout_s must be > 0, got {self.signal_timeout_s}."
+            )
+
+
+# [CLASS] Raspberry Pi 5 hardware pin, PWM chip/channel, and GPIO input settings.
 @dataclass(frozen=True)
 class PinsCalibration:
     pwm_chip: int | str
@@ -147,6 +181,7 @@ class PinsCalibration:
     rpm_gpio_pin: int
     rpm_debounce_us: int
     rpm_zero_timeout_s: float
+    record_switch_gpio_pin: int = 27
 
     def __post_init__(self) -> None:
         # Check bool before int because in Python `bool` is a subclass of `int` (`isinstance(True, int)` is True).
@@ -187,6 +222,15 @@ class PinsCalibration:
             raise ValueError(
                 f"pins.rpm_zero_timeout_s must be > 0, got {self.rpm_zero_timeout_s}."
             )
+        if self.record_switch_gpio_pin < 0:
+            raise ValueError(
+                f"pins.record_switch_gpio_pin must be >= 0, got {self.record_switch_gpio_pin}."
+            )
+        if self.record_switch_gpio_pin == self.rpm_gpio_pin:
+            raise ValueError(
+                "pins.record_switch_gpio_pin and pins.rpm_gpio_pin must be different, "
+                f"both got {self.record_switch_gpio_pin}."
+            )
 
 
 # [CLASS] Top-level container grouping all physical settings from config/calibration.yaml.
@@ -197,6 +241,14 @@ class CalibrationConfig:
     steering: SteeringCalibration
     throttle: ThrottleCalibration
     pins: PinsCalibration
+    record_switch: RecordSwitchCalibration = RecordSwitchCalibration(
+        pwm_min_valid_us=800,
+        pwm_off_threshold_us=1200,
+        pwm_on_threshold_us=1300,
+        pwm_max_valid_us=2200,
+        confirm_pulses=3,
+        signal_timeout_s=0.5,
+    )
 
     # Converts nested dataclasses to plain dicts for embedding a snapshot inside session.json.
     def to_dict(self) -> dict[str, Any]:
@@ -359,7 +411,11 @@ class AppConfig:
 def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) -> CalibrationConfig:
     """Load and validate physical vehicle/hardware calibration from YAML."""
     data = _load_yaml_mapping(Path(path))
-    _require_keys(data, ("vehicle", "camera", "steering", "throttle", "pins"), "calibration")
+    _require_keys(
+        data,
+        ("vehicle", "camera", "steering", "throttle", "record_switch", "pins"),
+        "calibration",
+    )
 
     v = _require_mapping(data["vehicle"], "calibration.vehicle")
     _require_keys(
@@ -402,6 +458,20 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
         "calibration.throttle",
     )
 
+    rs = _require_mapping(data["record_switch"], "calibration.record_switch")
+    _require_keys(
+        rs,
+        (
+            "pwm_min_valid_us",
+            "pwm_off_threshold_us",
+            "pwm_on_threshold_us",
+            "pwm_max_valid_us",
+            "confirm_pulses",
+            "signal_timeout_s",
+        ),
+        "calibration.record_switch",
+    )
+
     p = _require_mapping(data["pins"], "calibration.pins")
     _require_keys(
         p,
@@ -413,6 +483,7 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
             "rpm_gpio_pin",
             "rpm_debounce_us",
             "rpm_zero_timeout_s",
+            "record_switch_gpio_pin",
         ),
         "calibration.pins",
     )
@@ -455,6 +526,14 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
             pwm_brake_us=int(t["pwm_brake_us"]),
             invert=bool(t["invert"]),
         ),
+        record_switch=RecordSwitchCalibration(
+            pwm_min_valid_us=int(rs["pwm_min_valid_us"]),
+            pwm_off_threshold_us=int(rs["pwm_off_threshold_us"]),
+            pwm_on_threshold_us=int(rs["pwm_on_threshold_us"]),
+            pwm_max_valid_us=int(rs["pwm_max_valid_us"]),
+            confirm_pulses=int(rs["confirm_pulses"]),
+            signal_timeout_s=float(rs["signal_timeout_s"]),
+        ),
         pins=PinsCalibration(
             pwm_chip=pwm_chip,
             pwm_frequency_hz=int(p["pwm_frequency_hz"]),
@@ -463,6 +542,7 @@ def load_calibration_config(path: str | Path = DEFAULT_CALIBRATION_CONFIG_PATH) 
             rpm_gpio_pin=int(p["rpm_gpio_pin"]),
             rpm_debounce_us=int(p["rpm_debounce_us"]),
             rpm_zero_timeout_s=float(p["rpm_zero_timeout_s"]),
+            record_switch_gpio_pin=int(p["record_switch_gpio_pin"]),
         ),
     )
 

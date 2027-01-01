@@ -1,0 +1,20 @@
+[Unit]
+Description=Autonomous Pacing Robot TX16S CH6 Recording Daemon
+After=multi-user.target
+
+[Service]
+Type=simple
+User=parker
+Group=gpio
+SupplementaryGroups=video dialout
+WorkingDirectory=/home/parker/autonomous-pacing-robot
+ExecStart=/home/parker/autonomous-pacing-robot/.venv/bin/python scripts/record_daemon.py
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

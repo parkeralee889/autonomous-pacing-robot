@@ -30,6 +30,7 @@ from pacer.config import (
     AppConfig,
     load_config,
 )
+from pacer.hw import RPMSensor, create_rpm_sensor
 from pacer.preprocess import compute_crop_box
 
 # Column schema written to frames.csv (telemetry columns stay blank until wired to live sensors).
@@ -42,6 +43,20 @@ CSV_HEADER = [
     "steering_cmd",
     "throttle_cmd",
 ]
+
+
+# [HELPER] Build a recorder telemetry callback that logs numeric motor RPM and speed (m/s).
+def make_rpm_telemetry_fn(sensor: RPMSensor) -> Callable[[], dict[str, float | int | str]]:
+    """Return a telemetry callback supplying raw numeric motor RPM and ground speed (m/s)."""
+
+    def _read() -> dict[str, float | int | str]:
+        reading = sensor.read()
+        return {
+            "rpm": f"{reading.motor_rpm:.1f}",
+            "speed_mps": f"{reading.speed_mps:.4f}",
+        }
+
+    return _read
 
 
 # [HELPER] Strip unsafe characters from an optional user label for folder naming.
@@ -91,8 +106,9 @@ class SessionRecorder:
         max_duration_s: float | None = None,
         preview: bool = False,
         telemetry_fn: Callable[[], dict[str, float | int | str]] | None = None,
+        stop_requested: Callable[[], bool] | None = None,
     ) -> Path:
-        """Record frames until stopped (Ctrl+C, max_frames, max_duration_s, or 'q')."""
+        """Record frames until stopped (Ctrl+C, stop_requested, max_frames, max_duration_s, or 'q')."""
         rec_cfg = self._app_cfg.robot.recorder
         prep_cfg = self._app_cfg.robot.preprocess
 
@@ -134,6 +150,8 @@ class SessionRecorder:
 
                 next_capture_time = start_mono
                 while True:
+                    if stop_requested is not None and stop_requested():
+                        break
                     if max_frames is not None and frame_count >= max_frames:
                         break
                     elapsed_s = time.monotonic() - start_mono
@@ -144,6 +162,8 @@ class SessionRecorder:
                     now = time.monotonic()
                     if now < next_capture_time:
                         time.sleep(next_capture_time - now)
+                        if stop_requested is not None and stop_requested():
+                            break
 
                     packet = self._source.read()
                     if packet is None:
@@ -291,6 +311,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use the fake synthetic track camera instead of a real USB camera.",
     )
+    parser.add_argument(
+        "--no-rpm",
+        action="store_true",
+        help="Disable logging motor RPM and ground speed into frames.csv.",
+    )
     return parser
 
 
@@ -322,11 +347,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         output_dir=args.output_dir,
         label=args.label,
     )
-    session_dir = recorder.run(
-        max_frames=args.max_frames,
-        max_duration_s=args.duration,
-        preview=args.preview,
-    )
+
+    rpm_sensor: RPMSensor | None = None
+    telemetry_fn: Callable[[], dict[str, float | int | str]] | None = None
+    if not args.no_rpm:
+        try:
+            candidate = create_rpm_sensor(app_cfg.calibration, mock=args.synthetic)
+            candidate.open()
+            rpm_sensor = candidate
+            telemetry_fn = make_rpm_telemetry_fn(rpm_sensor)
+        except Exception as exc:  # noqa: BLE001
+            print(f"Warning: RPM sensor unavailable ({exc}); recording without RPM telemetry.")
+
+    try:
+        session_dir = recorder.run(
+            max_frames=args.max_frames,
+            max_duration_s=args.duration,
+            preview=args.preview,
+            telemetry_fn=telemetry_fn,
+        )
+    finally:
+        if rpm_sensor is not None:
+            rpm_sensor.close()
+
     print(f"Saved recording session to: {session_dir}")
     return 0
 

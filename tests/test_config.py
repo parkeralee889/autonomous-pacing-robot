@@ -37,6 +37,10 @@ def test_load_default_configs() -> None:
     assert app_cfg.calibration.pins.steering_pwm_channel == 0
     assert app_cfg.calibration.pins.throttle_pwm_channel == 1
     assert app_cfg.calibration.pins.rpm_gpio_pin == 17
+    assert app_cfg.calibration.pins.record_switch_gpio_pin == 27
+    assert app_cfg.calibration.record_switch.pwm_off_threshold_us == 1200
+    assert app_cfg.calibration.record_switch.pwm_on_threshold_us == 1300
+    assert app_cfg.calibration.record_switch.confirm_pulses == 3
 
     assert app_cfg.robot.camera.fourcc == "MJPG"
     assert app_cfg.robot.camera.target_fps == 90
@@ -124,4 +128,27 @@ def test_duplicate_pwm_channels_raise(tmp_path: Path) -> None:
     bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
 
     with pytest.raises(ValueError, match="must be different"):
+        load_calibration_config(bad_path)
+
+
+# [TEST] Reject CH6 record switch mapped onto the same GPIO pin as the RPM sensor.
+def test_duplicate_rpm_and_record_switch_gpio_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["pins"]["record_switch_gpio_pin"] = raw["pins"]["rpm_gpio_pin"]
+    bad_path = tmp_path / "bad_cal.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must be different"):
+        load_calibration_config(bad_path)
+
+
+# [TEST] Reject invalid record_switch PWM threshold ordering (off > on).
+def test_invalid_record_switch_thresholds_raise(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_CALIBRATION_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["record_switch"]["pwm_off_threshold_us"] = 1400
+    raw["record_switch"]["pwm_on_threshold_us"] = 1300
+    bad_path = tmp_path / "bad_cal.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="record_switch PWM"):
         load_calibration_config(bad_path)
