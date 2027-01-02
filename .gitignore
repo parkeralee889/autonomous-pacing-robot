@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
-.venv/
+.venv*/
 venv/
 env/
 *.egg-info/
@@ -41,9 +41,11 @@ tensorboard/
 # !models/deploy/*.onnx
 
 # --- Code-Based CAD & 3D Printing Outputs ---
-# Track parametric CAD source scripts (.py); ignore generated meshes, slices, and vendor downloads
-cad/exports/
-cad/reference/
+# Track parametric CAD source scripts (.py) and design summaries (.md);
+# ignore regenerated meshes, STEPs, slices, and auto-rendered preview views
+cad/**/print_ready/
+cad/**/*.svg
+cad/**/*_views.png
 *.stl
 *.3mf
 *.obj
@@ -54,9 +56,11 @@ cad/reference/
 *.iges
 *.igs
 *.bak
-# Allow-list final printable releases if desired later (or attach to GitHub Releases):
-# !cad/releases/*.stl
-# !cad/releases/*.3mf
+# Allow-list frozen printable releases (individual .step parts + Bambu Studio .3mf plates):
+!cad/releases/
+!cad/releases/**/
+!cad/releases/**/*.step
+!cad/releases/**/*.3mf
 
 # --- Secrets, API Keys & Local Network Configs ---
 .env
