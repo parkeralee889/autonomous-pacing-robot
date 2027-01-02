@@ -265,6 +265,7 @@ class CameraConfig:
     target_fps: int
     buffer_size: int
     use_latest_frame_thread: bool = True
+    power_line_frequency: str = "disabled"
 
     def __post_init__(self) -> None:
         if len(self.fourcc) != 4:
@@ -277,6 +278,11 @@ class CameraConfig:
             raise ValueError(f"camera.target_fps must be > 0, got {self.target_fps}.")
         if self.buffer_size < 1:
             raise ValueError(f"camera.buffer_size must be >= 1, got {self.buffer_size}.")
+        if self.power_line_frequency not in ("disabled", "50hz", "60hz"):
+            raise ValueError(
+                "camera.power_line_frequency must be 'disabled', '50hz', or '60hz', "
+                f"got {self.power_line_frequency!r}."
+            )
 
 
 # [CLASS] Image crop, resize, and color-order contract shared by Pi, PC replay, and ML training.
@@ -568,6 +574,7 @@ def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConf
             "target_fps",
             "buffer_size",
             "use_latest_frame_thread",
+            "power_line_frequency",
         ),
         "robot.camera",
     )
@@ -619,6 +626,7 @@ def load_robot_config(path: str | Path = DEFAULT_ROBOT_CONFIG_PATH) -> RobotConf
             target_fps=int(cam["target_fps"]),
             buffer_size=int(cam["buffer_size"]),
             use_latest_frame_thread=bool(cam["use_latest_frame_thread"]),
+            power_line_frequency=str(cam["power_line_frequency"]).lower(),
         ),
         preprocess=PreprocessConfig(
             crop_top_fraction=float(prep["crop_top_fraction"]),

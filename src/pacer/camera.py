@@ -15,7 +15,9 @@
 from __future__ import annotations
 
 import csv
+import logging
 import math
+import subprocess
 import sys
 import threading
 import time
@@ -28,6 +30,52 @@ import cv2
 import numpy as np
 
 from pacer.config import CameraConfig
+
+LOGGER = logging.getLogger("pacer.camera")
+
+# V4L2 menu integers for UVC `power_line_frequency` (0x00980918).
+V4L2_POWER_LINE_FREQUENCY_MAP: dict[str, int] = {
+    "disabled": 0,
+    "50hz": 1,
+    "60hz": 2,
+}
+
+
+# [HELPER] Apply UVC power_line_frequency on Linux via v4l2-ctl (non-fatal if unavailable).
+def apply_v4l2_power_line_frequency(device: int | str, setting: str) -> bool:
+    """Set V4L2 power_line_frequency on Linux; returns True if v4l2-ctl succeeded."""
+    key = setting.lower()
+    if key not in V4L2_POWER_LINE_FREQUENCY_MAP:
+        raise ValueError(
+            f"Unsupported power_line_frequency {setting!r}; expected 'disabled', '50hz', or '60hz'."
+        )
+    if not sys.platform.startswith("linux"):
+        return False
+
+    dev_path = f"/dev/video{device}" if isinstance(device, int) else str(device)
+    value = V4L2_POWER_LINE_FREQUENCY_MAP[key]
+    try:
+        result = subprocess.run(
+            ["v4l2-ctl", "-d", dev_path, "-c", f"power_line_frequency={value}"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
+        LOGGER.warning("Could not set power_line_frequency=%s on %s: %s", key, dev_path, exc)
+        return False
+
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        LOGGER.warning(
+            "v4l2-ctl failed setting power_line_frequency=%s on %s: %s",
+            key,
+            dev_path,
+            detail or f"exit {result.returncode}",
+        )
+        return False
+    return True
 
 
 # [HELPER] Format current UTC wall-clock time as an ISO-8601 string with millisecond precision.
@@ -121,6 +169,7 @@ class USBCamera:
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, float(self._cfg.capture_height))
         cap.set(cv2.CAP_PROP_FPS, float(self._cfg.target_fps))
         cap.set(cv2.CAP_PROP_BUFFERSIZE, float(self._cfg.buffer_size))
+        apply_v4l2_power_line_frequency(self._cfg.device, self._cfg.power_line_frequency)
 
         # Read back what the camera actually negotiated (drivers may silently clamp requests).
         width = round(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or self._cfg.capture_width

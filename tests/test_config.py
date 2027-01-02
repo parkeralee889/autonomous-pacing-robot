@@ -45,6 +45,7 @@ def test_load_default_configs() -> None:
     assert app_cfg.robot.camera.fourcc == "MJPG"
     assert app_cfg.robot.camera.target_fps == 90
     assert app_cfg.robot.camera.use_latest_frame_thread is True
+    assert app_cfg.robot.camera.power_line_frequency == "disabled"
     assert app_cfg.robot.preprocess.crop_top_fraction == pytest.approx(0.35)
     assert app_cfg.robot.preprocess.output_width == 320
     assert app_cfg.robot.preprocess.output_height == 180
@@ -152,3 +153,14 @@ def test_invalid_record_switch_thresholds_raise(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="record_switch PWM"):
         load_calibration_config(bad_path)
+
+
+# [TEST] Reject unsupported camera power_line_frequency values.
+def test_invalid_power_line_frequency_raises(tmp_path: Path) -> None:
+    raw = yaml.safe_load(DEFAULT_ROBOT_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["camera"]["power_line_frequency"] = "120hz"
+    bad_path = tmp_path / "bad_robot.yaml"
+    bad_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="power_line_frequency"):
+        load_robot_config(bad_path)

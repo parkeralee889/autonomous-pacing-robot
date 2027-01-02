@@ -7,13 +7,15 @@
 
 from __future__ import annotations
 
+import subprocess
 import threading
 import time
 from typing import Self
 
 import numpy as np
+import pytest
 
-from pacer.camera import FramePacket, LatestFrameCamera
+from pacer.camera import FramePacket, LatestFrameCamera, apply_v4l2_power_line_frequency
 
 
 # [HELPER CLASS] Minimal FrameSource emitting tiny blank frames at a controllable cadence.
@@ -120,3 +122,28 @@ def test_latest_frame_camera_handles_eof() -> None:
     assert len(seen) >= 1
     assert seen[-1] == 2
     assert cam.total_captured_frames == 3
+
+
+# [TEST] Verify V4L2 power_line_frequency command construction on Linux and no-op on non-Linux.
+def test_apply_v4l2_power_line_frequency(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded_cmds: list[list[str]] = []
+
+    def _fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        recorded_cmds.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr("pacer.camera.subprocess.run", _fake_run)
+    monkeypatch.setattr("pacer.camera.sys.platform", "linux")
+
+    assert apply_v4l2_power_line_frequency(0, "disabled") is True
+    assert apply_v4l2_power_line_frequency("/dev/video2", "60hz") is True
+    assert recorded_cmds == [
+        ["v4l2-ctl", "-d", "/dev/video0", "-c", "power_line_frequency=0"],
+        ["v4l2-ctl", "-d", "/dev/video2", "-c", "power_line_frequency=2"],
+    ]
+
+    # Non-Linux platforms skip v4l2-ctl cleanly
+    recorded_cmds.clear()
+    monkeypatch.setattr("pacer.camera.sys.platform", "win32")
+    assert apply_v4l2_power_line_frequency(0, "disabled") is False
+    assert recorded_cmds == []

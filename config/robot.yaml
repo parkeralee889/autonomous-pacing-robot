@@ -20,6 +20,9 @@ camera:
   # Run a background thread that continuously drains frames from the camera
   # and keeps only the newest one so unread frames never pile up in a queue.
   use_latest_frame_thread: true
+  # UVC anti-flicker setting applied on Linux via v4l2-ctl ("disabled", "50hz", or "60hz").
+  # "disabled" prevents twilight auto-exposure step-flicker outdoors; use "60hz" under pulsing US stadium lights.
+  power_line_frequency: "disabled"
 
 preprocess:
   # Fraction of the image cropped off the top (removes sky and bleachers).
